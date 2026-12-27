@@ -1,9 +1,10 @@
 "use client";
 
+import * as React from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { PendingApiActionButton } from "@/components/ui/api-action-button";
-import { DataTableContainer } from "@/components/tables/data-table-shell";
+import { DataTableContainer, TableToolbar } from "@/components/tables/data-table-shell";
 import {
   QueryEmptyState,
   QueryErrorState,
@@ -22,13 +23,26 @@ import { formatDate } from "@/lib/formatters";
 import { inventoryService } from "@/services/inventory.service";
 
 export default function StockCountsPage() {
+  const [search, setSearch] = React.useState("");
   const { data, loading, error, retry } = useServiceQuery(
     () => inventoryService.listStockCounts(),
     "Unable to load stock count sessions."
   );
 
+  const items = React.useMemo(() => {
+    const list = data ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (c) =>
+        c.countNo.toLowerCase().includes(q) ||
+        c.warehouseName.toLowerCase().includes(q) ||
+        c.scope.toLowerCase().includes(q)
+    );
+  }, [data, search]);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-[1440px] mx-auto">
       <PageHeader
         title="Stock Counts"
         description="Schedule cycle counts, track physical progress, and review inventory variances."
@@ -44,11 +58,16 @@ export default function StockCountsPage() {
       />
 
       <DataTableContainer>
+        <TableToolbar
+          searchPlaceholder="Search count number, warehouse, or scope..."
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
         {loading ? (
           <QueryLoadingSkeleton />
         ) : error ? (
           <QueryErrorState message={error} onRetry={retry} />
-        ) : !data || data.length === 0 ? (
+        ) : items.length === 0 ? (
           <QueryEmptyState title="No stock counts scheduled" />
         ) : (
           <Table>
@@ -64,18 +83,20 @@ export default function StockCountsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((c) => (
+              {items.map((c) => (
                 <TableRow key={c.id}>
-                  <TableCell className="font-medium text-slate-900">{c.countNo}</TableCell>
-                  <TableCell>{c.warehouseName}</TableCell>
-                  <TableCell className="capitalize">{c.scope}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="font-mono text-xs font-medium text-[#0F172A] tabular-nums">
+                    {c.countNo}
+                  </TableCell>
+                  <TableCell className="font-medium text-[#0F172A]">{c.warehouseName}</TableCell>
+                  <TableCell className="capitalize text-[#64748B]">{c.scope}</TableCell>
+                  <TableCell className="text-right tabular-nums text-[#0F172A]">
                     {c.skusCounted} / {c.totalSkus}
                   </TableCell>
-                  <TableCell className="text-right font-medium text-slate-900">
+                  <TableCell className="text-right font-semibold text-[#0F172A] tabular-nums">
                     {c.varianceCount}
                   </TableCell>
-                  <TableCell className="text-slate-500">{formatDate(c.scheduledDate)}</TableCell>
+                  <TableCell className="text-[#64748B] tabular-nums">{formatDate(c.scheduledDate)}</TableCell>
                   <TableCell>
                     <Badge
                       variant={

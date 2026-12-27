@@ -1,9 +1,10 @@
 "use client";
 
+import * as React from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { PendingApiActionButton } from "@/components/ui/api-action-button";
-import { DataTableContainer } from "@/components/tables/data-table-shell";
+import { DataTableContainer, TableToolbar } from "@/components/tables/data-table-shell";
 import {
   QueryEmptyState,
   QueryErrorState,
@@ -22,13 +23,26 @@ import { formatDate } from "@/lib/formatters";
 import { operationsService } from "@/services/operations.service";
 
 export default function ReturnsPage() {
+  const [search, setSearch] = React.useState("");
   const { data, loading, error, retry } = useServiceQuery(
     () => operationsService.listReturns(),
     "Unable to load returns."
   );
 
+  const items = React.useMemo(() => {
+    const list = data ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (r) =>
+        r.rmaNo.toLowerCase().includes(q) ||
+        r.orderNo.toLowerCase().includes(q) ||
+        r.customer.toLowerCase().includes(q)
+    );
+  }, [data, search]);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-[1440px] mx-auto">
       <PageHeader
         title="Returns"
         description="Process customer RMA requests, quality inspection, and stock disposition."
@@ -44,11 +58,16 @@ export default function ReturnsPage() {
       />
 
       <DataTableContainer>
+        <TableToolbar
+          searchPlaceholder="Search RMA, order ref, or customer..."
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
         {loading ? (
           <QueryLoadingSkeleton />
         ) : error ? (
           <QueryErrorState message={error} onRetry={retry} />
-        ) : !data || data.length === 0 ? (
+        ) : items.length === 0 ? (
           <QueryEmptyState title="No returns found" />
         ) : (
           <Table>
@@ -64,14 +83,18 @@ export default function ReturnsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((r) => (
+              {items.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell className="font-medium text-slate-900">{r.rmaNo}</TableCell>
-                  <TableCell className="font-mono text-xs text-slate-600">{r.orderNo}</TableCell>
-                  <TableCell>{r.customer}</TableCell>
-                  <TableCell className="text-slate-600">{r.items}</TableCell>
-                  <TableCell>{r.disposition}</TableCell>
-                  <TableCell className="text-slate-500">{formatDate(r.date)}</TableCell>
+                  <TableCell className="font-mono text-xs font-medium text-[#0F172A] tabular-nums">
+                    {r.rmaNo}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs text-[#64748B] tabular-nums">
+                    {r.orderNo}
+                  </TableCell>
+                  <TableCell className="font-medium text-[#0F172A]">{r.customer}</TableCell>
+                  <TableCell className="text-[#64748B]">{r.items}</TableCell>
+                  <TableCell className="text-[#0F172A]">{r.disposition}</TableCell>
+                  <TableCell className="text-[#64748B] tabular-nums">{formatDate(r.date)}</TableCell>
                   <TableCell>
                     <Badge variant={r.status === "completed" ? "success" : "warning"}>
                       {r.status.replace("_", " ")}

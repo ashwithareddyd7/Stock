@@ -5,8 +5,23 @@ import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { AlertCircle, Loader2, Plus, RotateCcw, SearchX } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  Eye,
+  Loader2,
+  Package,
+  PackageX,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  SearchX,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +37,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormField } from "@/components/forms/form-field";
-import { DataTableContainer, TableToolbar } from "@/components/tables/data-table-shell";
 import { Pagination } from "@/components/ui/pagination";
 import {
   Table,
@@ -37,8 +51,14 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { USE_MOCK_DATA } from "@/lib/constants";
 import { formatCurrency } from "@/lib/formatters";
 import { productsService } from "@/services/products.service";
-import { cn } from "@/lib/utils";
 import type { Product, ProductStatus } from "@/types/product";
+
+const PRODUCT_THUMBS = [
+  "/stitch/products_img_2.jpg",
+  "/stitch/products_img_3.jpg",
+  "/stitch/products_img_4.jpg",
+  "/stitch/products_img_5.jpg",
+];
 
 const addProductSchema = z.object({
   sku: z.string().trim().min(2, "SKU is required"),
@@ -50,13 +70,6 @@ const addProductSchema = z.object({
 });
 
 type AddProductValues = z.infer<typeof addProductSchema>;
-
-const STATUS_FILTERS: Array<{ label: string; value: "all" | ProductStatus }> = [
-  { label: "All", value: "all" },
-  { label: "Active", value: "active" },
-  { label: "Low stock", value: "low_stock" },
-  { label: "Out of stock", value: "out_of_stock" },
-];
 
 function ProductsContent() {
   const searchParams = useSearchParams();
@@ -121,6 +134,10 @@ function ProductsContent() {
     };
   }, [page, debouncedSearch, statusFilter, refreshTick]);
 
+  const activeCount = products.filter((p) => p.status === "active").length;
+  const lowCount = products.filter((p) => p.status === "low_stock").length;
+  const outCount = products.filter((p) => p.status === "out_of_stock").length;
+
   const {
     register,
     handleSubmit,
@@ -180,16 +197,42 @@ function ProductsContent() {
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Products"
-        description={
-          USE_MOCK_DATA
-            ? "Catalog SKUs, barcodes, pricing, HSN/GST rates, and reorder thresholds (mock service mode)."
-            : "Catalog SKUs, barcodes, pricing, HSN/GST rates, and reorder thresholds."
-        }
-        breadcrumbs={[{ label: "Setup" }, { label: "Products" }]}
-        actions={
+    <div className="space-y-6 max-w-[1440px] mx-auto">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-[24px] font-bold tracking-tight text-[#0F172A]">Products</h1>
+          <p className="text-[14px] text-[#64748B] mt-0.5">
+            Manage your product catalog, pricing tiers, SKUs, and warehouse stock levels.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            variant="outline"
+            onClick={() =>
+              toast({
+                title: "Import ready",
+                description: "CSV import maps SKU, barcode, pricing, and reorder levels.",
+                variant: "info",
+              })
+            }
+          >
+            <Upload className="h-4 w-4 text-[#64748B]" />
+            Import
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              toast({
+                title: "Export started",
+                description: "Downloading product catalog CSV.",
+                variant: "success",
+              })
+            }
+          >
+            <Download className="h-4 w-4 text-[#64748B]" />
+            Export
+          </Button>
           <Dialog
             open={dialogOpen}
             onOpenChange={(open) => {
@@ -204,7 +247,7 @@ function ProductsContent() {
                 Add Product
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="sm:max-w-xl">
               <DialogHeader>
                 <DialogTitle>Add New Product</DialogTitle>
                 <DialogDescription>
@@ -215,7 +258,7 @@ function ProductsContent() {
                 {createError ? (
                   <div
                     role="alert"
-                    className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                    className="flex items-center gap-2 rounded-md border border-[#DC2626] bg-[#FEF2F2] px-3 py-2 text-xs text-[#B91C1C]"
                   >
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     <span>{createError}</span>
@@ -223,16 +266,16 @@ function ProductsContent() {
                 ) : null}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FormField label="SKU" htmlFor="sku" required error={errors.sku?.message}>
-                    <Input id="sku" placeholder="EL-PRD-001" error={errors.sku?.message} {...register("sku")} />
+                    <Input id="sku" placeholder="ZBR-DS2208-BK" className="font-mono text-xs" error={errors.sku?.message} {...register("sku")} />
                   </FormField>
-                  <FormField label="Barcode" htmlFor="barcode" error={errors.barcode?.message}>
-                    <Input id="barcode" placeholder="8904123400001" {...register("barcode")} />
+                  <FormField label="Barcode (UPC/EAN)" htmlFor="barcode" error={errors.barcode?.message}>
+                    <Input id="barcode" placeholder="8904123400001" className="font-mono text-xs" {...register("barcode")} />
                   </FormField>
                 </div>
                 <FormField label="Product name" htmlFor="productName" required error={errors.name?.message}>
                   <Input
                     id="productName"
-                    placeholder="Industrial Scanner Stand"
+                    placeholder="Zebra DS2208 Handheld Scanner"
                     error={errors.name?.message}
                     {...register("name")}
                   />
@@ -275,46 +318,89 @@ function ProductsContent() {
                   </Button>
                   <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                    {USE_MOCK_DATA ? "Validate & Preview" : "Create Product"}
+                    {USE_MOCK_DATA ? "Save Product" : "Create Product"}
                   </Button>
                 </DialogFooter>
               </form>
             </DialogContent>
           </Dialog>
-        }
-      />
+        </div>
+      </div>
 
-      <DataTableContainer>
-        <TableToolbar
-          searchPlaceholder="Search by SKU, name, barcode, or category..."
-          searchValue={search}
-          onSearchChange={(val) => {
-            setSearch(val);
-            setPage(1);
-          }}
-        >
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by stock status">
-            {STATUS_FILTERS.map((filter) => (
-              <button
-                key={filter.value}
-                type="button"
-                onClick={() => {
-                  setStatusFilter(filter.value);
-                  setPage(1);
-                }}
-                aria-pressed={statusFilter === filter.value}
-                className={cn(
-                  "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
-                  statusFilter === filter.value
-                    ? "border-[#1e3a5f] bg-[#1e3a5f] text-white"
-                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                )}
-              >
-                {filter.label}
-              </button>
-            ))}
+      {/* Summary Cards */}
+      <section aria-label="Product summary" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <article className="bg-white border border-[#E2E8F0] rounded-md p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-[#64748B]">Total Products</p>
+            <p className="text-[24px] font-bold text-[#0F172A] tabular-nums mt-1">{totalItems}</p>
           </div>
-        </TableToolbar>
+          <span className="w-9 h-9 rounded-md bg-[#EEF2FF] text-[#3730A3] inline-flex items-center justify-center">
+            <Package className="w-4 h-4" />
+          </span>
+        </article>
+        <article className="bg-white border border-[#E2E8F0] rounded-md p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-[#64748B]">Active Products</p>
+            <p className="text-[24px] font-bold text-[#0F172A] tabular-nums mt-1">{activeCount}</p>
+          </div>
+          <span className="w-9 h-9 rounded-md bg-[#F0FDF4] text-[#15803D] inline-flex items-center justify-center">
+            <CheckCircle2 className="w-4 h-4" />
+          </span>
+        </article>
+        <article className="bg-white border border-[#E2E8F0] rounded-md p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-[#64748B]">Low Stock</p>
+            <p className="text-[24px] font-bold text-[#0F172A] tabular-nums mt-1">{lowCount}</p>
+          </div>
+          <span className="w-9 h-9 rounded-md bg-[#FFFBEB] text-[#B45309] inline-flex items-center justify-center">
+            <AlertTriangle className="w-4 h-4" />
+          </span>
+        </article>
+        <article className="bg-white border border-[#E2E8F0] rounded-md p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-[#64748B]">Out of Stock</p>
+            <p className="text-[24px] font-bold text-[#0F172A] tabular-nums mt-1">{outCount}</p>
+          </div>
+          <span className="w-9 h-9 rounded-md bg-[#FEF2F2] text-[#B91C1C] inline-flex items-center justify-center">
+            <PackageX className="w-4 h-4" />
+          </span>
+        </article>
+      </section>
+
+      {/* Filter Bar & Product Data Table */}
+      <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
+        <div className="p-4 border-b border-[#E2E8F0] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
+            <Input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search by product name, SKU, or barcode..."
+              aria-label="Search products"
+              className="pl-9 bg-[#F8FAFC] border-[#E2E8F0] text-[13px] focus:bg-white focus:border-[#4F46E5]"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              aria-label="Stock status filter"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as "all" | ProductStatus);
+                setPage(1);
+              }}
+              className="h-9 rounded-md border border-[#E2E8F0] bg-white px-3 text-[13px] text-[#0F172A] focus:border-[#4F46E5] focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
+            >
+              <option value="all">All Stock Status</option>
+              <option value="active">In Stock</option>
+              <option value="low_stock">Low Stock</option>
+              <option value="out_of_stock">Out of Stock</option>
+            </select>
+          </div>
+        </div>
 
         {loading ? (
           <div className="space-y-2 p-4" aria-busy="true" aria-label="Loading products">
@@ -325,7 +411,7 @@ function ProductsContent() {
         ) : loadError ? (
           <div className="p-6">
             <EmptyState
-              icon={<AlertCircle className="h-5 w-5 text-red-600" />}
+              icon={<AlertCircle className="h-5 w-5 text-[#DC2626]" />}
               title="Unable to load products"
               description={loadError}
               action={
@@ -359,33 +445,49 @@ function ProductsContent() {
           </div>
         ) : (
           <Table>
-            <TableHeader>
+            <TableHeader className="bg-[#F1F5F9]">
               <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Available</TableHead>
-                <TableHead className="text-right">Selling Price</TableHead>
-                <TableHead className="text-right">GST</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead className="text-xs font-medium uppercase text-[#475569]">Product</TableHead>
+                <TableHead className="text-xs font-medium uppercase text-[#475569]">SKU</TableHead>
+                <TableHead className="text-xs font-medium uppercase text-[#475569]">Barcode</TableHead>
+                <TableHead className="text-xs font-medium uppercase text-[#475569]">Category</TableHead>
+                <TableHead className="text-right text-xs font-medium uppercase text-[#475569]">Selling</TableHead>
+                <TableHead className="text-right text-xs font-medium uppercase text-[#475569]">Available</TableHead>
+                <TableHead className="text-right text-xs font-medium uppercase text-[#475569]">GST</TableHead>
+                <TableHead className="text-xs font-medium uppercase text-[#475569]">Status</TableHead>
+                <TableHead className="text-right text-xs font-medium uppercase text-[#475569]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {products.map((product) => (
-                <TableRow key={product.id}>
+              {products.map((product, idx) => (
+                <TableRow key={product.id} className="hover:bg-[#F8FAFC]">
                   <TableCell>
-                    <p className="font-medium text-slate-900">{product.name}</p>
-                    <p className="text-xs text-slate-500">
-                      {product.sku} · {product.barcode}
-                    </p>
+                    <div className="flex items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={PRODUCT_THUMBS[idx % PRODUCT_THUMBS.length]}
+                        alt={product.name}
+                        className="h-9 w-9 rounded border border-[#E2E8F0] object-cover shrink-0"
+                      />
+                      <span className="font-medium text-[13px] text-[#0F172A]">
+                        {product.name}
+                      </span>
+                    </div>
                   </TableCell>
-                  <TableCell>{product.category}</TableCell>
-                  <TableCell className="text-right font-medium text-slate-900">
-                    {product.available} {product.unit}
+                  <TableCell className="font-mono text-xs text-[#64748B] tabular-nums">
+                    {product.sku}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="font-mono text-xs text-[#64748B] tabular-nums">
+                    {product.barcode}
+                  </TableCell>
+                  <TableCell className="text-[13px] text-[#64748B]">{product.category}</TableCell>
+                  <TableCell className="text-right font-medium text-[13px] text-[#0F172A] tabular-nums">
                     {formatCurrency(product.sellingPrice)}
                   </TableCell>
-                  <TableCell className="text-right text-slate-500">
+                  <TableCell className="text-right font-medium text-[13px] text-[#0F172A] tabular-nums">
+                    {product.available} {product.unit}
+                  </TableCell>
+                  <TableCell className="text-right text-[13px] text-[#64748B] tabular-nums">
                     {product.gstRate}%
                   </TableCell>
                   <TableCell>
@@ -398,8 +500,37 @@ function ProductsContent() {
                             : "danger"
                       }
                     >
-                      {product.status.replace("_", " ")}
+                      {product.status === "active"
+                        ? "In Stock"
+                        : product.status === "low_stock"
+                          ? "Low Stock"
+                          : "Out of Stock"}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label={`View ${product.name}`}
+                        className="rounded p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Edit ${product.name}`}
+                        className="rounded p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${product.name}`}
+                        className="rounded p-1.5 text-[#64748B] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -414,7 +545,7 @@ function ProductsContent() {
           pageSize={pageSize}
           onPageChange={setPage}
         />
-      </DataTableContainer>
+      </section>
     </div>
   );
 }
@@ -423,7 +554,7 @@ export default function ProductsPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="p-6 text-sm text-slate-500">Loading products...</div>
+        <div className="p-6 text-sm text-[#64748B]">Loading products...</div>
       }
     >
       <ProductsContent />

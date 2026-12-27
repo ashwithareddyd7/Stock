@@ -102,12 +102,12 @@ export function OrgSwitcher({ collapsed = false }: { collapsed?: boolean }) {
           type="button"
           disabled={switching}
           className={cn(
-            "flex w-full items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-2 text-left transition-colors hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:opacity-60",
+            "flex w-full items-center gap-2.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-left transition-colors hover:bg-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#4F46E5] disabled:opacity-60",
             collapsed && "justify-center px-1.5"
           )}
           aria-label="Switch organization"
         >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#1e3a5f] text-white">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#4F46E5] text-white">
             {switching || loading ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
@@ -152,7 +152,7 @@ export function OrgSwitcher({ collapsed = false }: { collapsed?: boolean }) {
                 </p>
               </div>
               {org.id === selected?.id ? (
-                <Check className="h-4 w-4 shrink-0 text-[#1e3a5f]" />
+                <Check className="h-4 w-4 shrink-0 text-[#4F46E5]" />
               ) : null}
             </DropdownMenuItem>
           ))

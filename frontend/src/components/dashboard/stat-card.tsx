@@ -1,5 +1,4 @@
 import * as React from "react";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -23,45 +22,38 @@ export function StatCard({
   iconClassName,
 }: StatCardProps) {
   return (
-    <Card>
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500">{title}</p>
-            <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
-              {value}
-            </p>
-          </div>
-          <div
+    <Card className="border-[#E2E8F0] bg-white shadow-none rounded-md">
+      <CardContent className="p-4 flex flex-col justify-between gap-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-[#64748B] truncate">{title}</span>
+          <span
             className={cn(
-              "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#1e3a5f]",
+              "flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#EEF2FF] text-[#3730A3]",
               iconClassName
             )}
           >
             {icon}
-          </div>
+          </span>
         </div>
-        {(change || subtitle) ? (
-          <div className="mt-3 flex items-center gap-1.5 text-xs">
-            {change ? (
-              <span
-                className={cn(
-                  "inline-flex items-center font-medium",
-                  trend === "up" && "text-emerald-600",
-                  trend === "down" && "text-red-600",
-                  trend === "neutral" && "text-slate-600"
-                )}
-              >
-                {trend === "up" ? (
-                  <ArrowUpRight className="mr-0.5 h-3.5 w-3.5" />
-                ) : trend === "down" ? (
-                  <ArrowDownRight className="mr-0.5 h-3.5 w-3.5" />
-                ) : null}
-                {change}
-              </span>
-            ) : null}
-            {subtitle ? <span className="text-slate-500 truncate">{subtitle}</span> : null}
-          </div>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-2xl font-bold tracking-tight text-[#0F172A] tabular-nums truncate">
+            {value}
+          </span>
+          {change ? (
+            <span
+              className={cn(
+                "inline-flex items-center rounded-sm px-1.5 py-0.5 text-[11px] font-semibold tabular-nums shrink-0",
+                trend === "up" && "bg-[#F0FDF4] text-[#15803D]",
+                trend === "down" && "bg-[#FEF2F2] text-[#B91C1C]",
+                trend === "neutral" && "bg-[#EEF2FF] text-[#3730A3]"
+              )}
+            >
+              {change}
+            </span>
+          ) : null}
+        </div>
+        {subtitle ? (
+          <span className="text-[13px] text-[#64748B] truncate">{subtitle}</span>
         ) : null}
       </CardContent>
     </Card>

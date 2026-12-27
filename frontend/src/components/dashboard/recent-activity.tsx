@@ -22,7 +22,7 @@ const ACTIVITY_STYLE: Record<
   { icon: React.ComponentType<{ className?: string }>; className: string }
 > = {
   purchase: { icon: PackageCheck, className: "bg-emerald-50 text-emerald-700" },
-  sale: { icon: ShoppingCart, className: "bg-blue-50 text-blue-700" },
+  sale: { icon: ShoppingCart, className: "bg-[#EEF2FF] text-[#3730A3]" },
   transfer: { icon: ArrowLeftRight, className: "bg-indigo-50 text-indigo-700" },
   adjustment: { icon: SlidersHorizontal, className: "bg-slate-100 text-slate-700" },
   alert: { icon: AlertTriangle, className: "bg-amber-50 text-amber-700" },

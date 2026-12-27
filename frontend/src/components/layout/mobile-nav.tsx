@@ -26,11 +26,12 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
             aria-hidden="true"
           />
           <aside className="fixed inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl">
-            <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4">
+            <div className="flex h-[60px] items-center justify-between border-b border-[#E2E8F0] px-4">
               <Link href="/dashboard" onClick={onClose} className="flex items-center gap-2.5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/logo/logo.svg" alt="" className="h-7 w-7" />
-                <span className="text-sm font-bold text-slate-900">{APP_NAME}</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#4F46E5] text-white text-xs font-bold">
+                  SP
+                </span>
+                <span className="text-[15px] font-semibold tracking-tight text-[#0F172A]">{APP_NAME}</span>
               </Link>
               <button
                 type="button"
@@ -67,15 +68,15 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
                             className={cn(
                               "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium",
                               isActive
-                                ? "bg-[#1e3a5f] text-white"
-                                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                                ? "bg-[#EEF2FF] text-[#3730A3]"
+                                : "text-[#0F172A] hover:bg-[#F1F5F9]"
                             )}
                           >
                             <NavIcon
                               name={item.icon}
                               className={cn(
                                 "h-4 w-4 shrink-0",
-                                isActive ? "text-white" : "text-slate-400"
+                                isActive ? "text-[#3730A3]" : "text-[#64748B]"
                               )}
                             />
                             <span>{item.label}</span>
@@ -117,12 +118,12 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
               href={item.href}
               className={cn(
                 "flex flex-col items-center justify-center gap-1 px-2 py-1 text-[11px] font-medium",
-                isActive ? "text-[#1e3a5f]" : "text-slate-500"
+                isActive ? "text-[#4F46E5]" : "text-[#64748B]"
               )}
             >
               <NavIcon
                 name={item.icon}
-                className={cn("h-5 w-5", isActive ? "text-[#1e3a5f]" : "text-slate-400")}
+                className={cn("h-5 w-5", isActive ? "text-[#4F46E5]" : "text-[#94A3B8]")}
               />
               <span>{item.label}</span>
             </Link>

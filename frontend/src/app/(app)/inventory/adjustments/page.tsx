@@ -1,9 +1,10 @@
 "use client";
 
+import * as React from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { PendingApiActionButton } from "@/components/ui/api-action-button";
-import { DataTableContainer } from "@/components/tables/data-table-shell";
+import { DataTableContainer, TableToolbar } from "@/components/tables/data-table-shell";
 import {
   QueryEmptyState,
   QueryErrorState,
@@ -22,13 +23,27 @@ import { formatDate } from "@/lib/formatters";
 import { inventoryService } from "@/services/inventory.service";
 
 export default function AdjustmentsPage() {
+  const [search, setSearch] = React.useState("");
   const { data, loading, error, retry } = useServiceQuery(
     () => inventoryService.listAdjustments(),
     "Unable to load stock adjustments."
   );
 
+  const items = React.useMemo(() => {
+    const list = data ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (a) =>
+        a.adjustmentNo.toLowerCase().includes(q) ||
+        a.productName.toLowerCase().includes(q) ||
+        a.sku.toLowerCase().includes(q) ||
+        a.warehouseName.toLowerCase().includes(q)
+    );
+  }, [data, search]);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-[1440px] mx-auto">
       <PageHeader
         title="Stock Adjustments"
         description="Log damage, shrinkage, found stock, and audit correction approvals."
@@ -44,11 +59,16 @@ export default function AdjustmentsPage() {
       />
 
       <DataTableContainer>
+        <TableToolbar
+          searchPlaceholder="Search adjustment number, product, or SKU..."
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
         {loading ? (
           <QueryLoadingSkeleton />
         ) : error ? (
           <QueryErrorState message={error} onRetry={retry} />
-        ) : !data || data.length === 0 ? (
+        ) : items.length === 0 ? (
           <QueryEmptyState title="No stock adjustments found" />
         ) : (
           <Table>
@@ -64,23 +84,25 @@ export default function AdjustmentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((a) => (
+              {items.map((a) => (
                 <TableRow key={a.id}>
-                  <TableCell className="font-medium text-slate-900">{a.adjustmentNo}</TableCell>
-                  <TableCell>
-                    <p className="font-medium text-slate-900">{a.productName}</p>
-                    <p className="text-xs text-slate-500">{a.sku}</p>
+                  <TableCell className="font-mono text-xs font-medium text-[#0F172A] tabular-nums">
+                    {a.adjustmentNo}
                   </TableCell>
-                  <TableCell>{a.warehouseName}</TableCell>
-                  <TableCell className="capitalize">{a.reason.replace("_", " ")}</TableCell>
+                  <TableCell>
+                    <p className="font-medium text-[#0F172A]">{a.productName}</p>
+                    <p className="font-mono text-xs text-[#64748B]">{a.sku}</p>
+                  </TableCell>
+                  <TableCell className="text-[#64748B]">{a.warehouseName}</TableCell>
+                  <TableCell className="capitalize text-[#64748B]">{a.reason.replace("_", " ")}</TableCell>
                   <TableCell
-                    className={`text-right font-semibold ${
-                      a.quantityChange >= 0 ? "text-emerald-600" : "text-red-600"
+                    className={`text-right font-semibold tabular-nums ${
+                      a.quantityChange >= 0 ? "text-[#15803D]" : "text-[#B91C1C]"
                     }`}
                   >
                     {a.quantityChange > 0 ? `+${a.quantityChange}` : a.quantityChange}
                   </TableCell>
-                  <TableCell className="text-slate-500">{formatDate(a.createdAt)}</TableCell>
+                  <TableCell className="text-[#64748B] tabular-nums">{formatDate(a.createdAt)}</TableCell>
                   <TableCell>
                     <Badge variant={a.status === "approved" ? "success" : "warning"}>
                       {a.status}

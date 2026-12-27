@@ -57,8 +57,8 @@ export function BarcodeScannerPanel() {
     <div className="grid gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Keyboard className="h-4 w-4 text-[#1e3a5f]" />
+          <CardTitle className="flex items-center gap-2 text-[15px]">
+            <Keyboard className="h-4 w-4 text-[#4F46E5]" />
             Manual / USB Scanner Input
           </CardTitle>
           <CardDescription>
@@ -89,7 +89,7 @@ export function BarcodeScannerPanel() {
                   setCode(item.barcode);
                   void runLookup(item.barcode);
                 }}
-                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 font-mono text-xs font-medium text-[#475569] hover:bg-[#EEF2FF] hover:text-[#3730A3] hover:border-[#C7D2FE] transition-colors"
               >
                 {item.sku}
               </button>
@@ -110,8 +110,8 @@ export function BarcodeScannerPanel() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Package className="h-4 w-4 text-[#1e3a5f]" />
+          <CardTitle className="flex items-center gap-2 text-[15px]">
+            <Package className="h-4 w-4 text-[#4F46E5]" />
             Scanned Item Details
           </CardTitle>
           <CardDescription>

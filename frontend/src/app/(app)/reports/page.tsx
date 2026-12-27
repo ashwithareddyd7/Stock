@@ -1,5 +1,6 @@
 "use client";
 
+import { BarChart3, FileSpreadsheet, PackageCheck, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import { SalesChart } from "@/components/dashboard/sales-chart";
@@ -62,6 +63,7 @@ export default function ReportsPage() {
       name: "Stock Valuation Summary",
       description: "Closing stock value grouped by warehouse and SKU.",
       filename: "stock-valuation-preview.csv",
+      icon: FileSpreadsheet,
       headers: ["SKU", "Product", "Warehouse", "On Hand", "Reserved", "Available", "Unit Cost", "Stock Value"],
       rows: valuationRows,
     },
@@ -69,6 +71,7 @@ export default function ReportsPage() {
       name: "Reorder & Low Stock Report",
       description: "Items currently at or below configured reorder thresholds.",
       filename: "low-stock-reorder-preview.csv",
+      icon: PackageCheck,
       headers: ["SKU", "Product", "Warehouse", "Available", "Reorder Level", "Status"],
       rows: reorderRows,
     },
@@ -76,6 +79,7 @@ export default function ReportsPage() {
       name: "Monthly Sales & Purchasing",
       description: "Monthly turnover comparison across sales and purchases.",
       filename: "sales-purchasing-summary-preview.csv",
+      icon: TrendingUp,
       headers: ["Month", "Sales (INR)", "Purchases (INR)", "Orders"],
       rows: monthlyRows,
     },
@@ -83,13 +87,14 @@ export default function ReportsPage() {
       name: "Category Stock Breakdown",
       description: "Available vs. reserved units aggregated by category.",
       filename: "category-stock-preview.csv",
+      icon: BarChart3,
       headers: ["Category", "Available", "Reserved"],
       rows: (overview.data?.stockByCategory ?? []).map((c) => [c.category, c.available, c.reserved]),
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-[1440px] mx-auto">
       <PageHeader
         title="Reports"
         description={
@@ -121,30 +126,51 @@ export default function ReportsPage() {
           <QueryEmptyState title="No report data available" />
         </Card>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
-          <SalesChart data={overview.data.salesSeries} />
-          <StockChart data={overview.data.stockByCategory} />
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <SalesChart data={overview.data.salesSeries} />
+          </div>
+          <div className="lg:col-span-4">
+            <StockChart data={overview.data.stockByCategory} />
+          </div>
         </div>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        {reportTemplates.map((tpl) => (
-          <Card key={tpl.name}>
-            <CardHeader>
-              <CardTitle>{tpl.name}</CardTitle>
-              <CardDescription>{tpl.description}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ExportCsvButton
-                label="Download CSV (Preview)"
-                filename={tpl.filename}
-                headers={tpl.headers}
-                rows={tpl.rows}
-                size="sm"
-              />
-            </CardContent>
-          </Card>
-        ))}
+        {reportTemplates.map((tpl) => {
+          const Icon = tpl.icon;
+          return (
+            <Card key={tpl.name} className="hover:border-[#CBD5E1] transition-colors">
+              <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#EEF2FF] text-[#3730A3]">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <CardTitle className="text-[15px] font-semibold text-[#0F172A]">
+                      {tpl.name}
+                    </CardTitle>
+                    <CardDescription className="mt-1 text-[13px] text-[#64748B]">
+                      {tpl.description}
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="flex items-center justify-between pt-2">
+                <span className="text-xs text-[#64748B] tabular-nums">
+                  {tpl.rows.length} rows ready
+                </span>
+                <ExportCsvButton
+                  label="Download CSV"
+                  filename={tpl.filename}
+                  headers={tpl.headers}
+                  rows={tpl.rows}
+                  size="sm"
+                />
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );

@@ -1,10 +1,13 @@
 "use client";
 
+import * as React from "react";
+import { AlertCircle, CheckCircle2, FileText } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { ExportCsvButton } from "@/components/ui/export-csv-button";
-import { DataTableContainer } from "@/components/tables/data-table-shell";
+import { DataTableContainer, TableToolbar } from "@/components/tables/data-table-shell";
 import {
   QueryEmptyState,
   QueryErrorState,
@@ -19,17 +22,34 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useServiceQuery } from "@/hooks/use-service-query";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
 import { billingService } from "@/services/billing.service";
 
 export default function InvoicesPage() {
+  const [search, setSearch] = React.useState("");
   const { data, loading, error, retry } = useServiceQuery(
     () => billingService.listInvoices(),
     "Unable to load invoices."
   );
 
+  const items = React.useMemo(() => {
+    const list = data ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (inv) =>
+        inv.invoiceNo.toLowerCase().includes(q) ||
+        inv.customer.toLowerCase().includes(q) ||
+        inv.gstin.toLowerCase().includes(q)
+    );
+  }, [data, search]);
+
+  const totalBilled = (data ?? []).reduce((sum, i) => sum + i.total, 0);
+  const paidCount = (data ?? []).filter((i) => i.status === "paid").length;
+  const overdueCount = (data ?? []).filter((i) => i.status === "overdue").length;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-[1440px] mx-auto">
       <PageHeader
         title="GST Invoices"
         description="View tax invoices, GST breakdown, and settlement statuses. Server-side tax calculations are owned by the backend."
@@ -40,7 +60,7 @@ export default function InvoicesPage() {
               label="Export GSTR"
               filename="gst-invoices-preview.csv"
               headers={["Invoice No.", "Customer", "GSTIN", "Taxable", "GST", "Total", "Due Date", "Status"]}
-              rows={(data ?? []).map((inv) => [
+              rows={items.map((inv) => [
                 inv.invoiceNo,
                 inv.customer,
                 inv.gstin,
@@ -61,12 +81,44 @@ export default function InvoicesPage() {
         }
       />
 
+      <section className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          title="Total Invoiced"
+          value={formatCurrency(totalBilled)}
+          subtitle={`${(data ?? []).length} tax invoices`}
+          icon={<FileText className="h-3.5 w-3.5" />}
+        />
+        <StatCard
+          title="Paid Invoices"
+          value={formatNumber(paidCount)}
+          change="Settled"
+          trend="up"
+          subtitle="Collected in full"
+          icon={<CheckCircle2 className="h-3.5 w-3.5" />}
+          iconClassName="bg-[#F0FDF4] text-[#15803D]"
+        />
+        <StatCard
+          title="Overdue"
+          value={formatNumber(overdueCount)}
+          change={overdueCount > 0 ? "Action" : "Clear"}
+          trend={overdueCount > 0 ? "down" : "up"}
+          subtitle="Past due date"
+          icon={<AlertCircle className="h-3.5 w-3.5" />}
+          iconClassName="bg-[#FEF2F2] text-[#B91C1C]"
+        />
+      </section>
+
       <DataTableContainer>
+        <TableToolbar
+          searchPlaceholder="Search invoice number, customer, or GSTIN..."
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
         {loading ? (
           <QueryLoadingSkeleton />
         ) : error ? (
           <QueryErrorState message={error} onRetry={retry} />
-        ) : !data || data.length === 0 ? (
+        ) : items.length === 0 ? (
           <QueryEmptyState title="No invoices found" />
         ) : (
           <Table>
@@ -83,17 +135,19 @@ export default function InvoicesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((inv) => (
+              {items.map((inv) => (
                 <TableRow key={inv.id}>
-                  <TableCell className="font-medium text-slate-900">{inv.invoiceNo}</TableCell>
-                  <TableCell>{inv.customer}</TableCell>
-                  <TableCell className="font-mono text-xs text-slate-600">{inv.gstin}</TableCell>
-                  <TableCell className="text-right">{formatCurrency(inv.taxable)}</TableCell>
-                  <TableCell className="text-right text-slate-500">{formatCurrency(inv.gst)}</TableCell>
-                  <TableCell className="text-right font-semibold text-slate-900">
+                  <TableCell className="font-mono text-xs font-medium text-[#0F172A] tabular-nums">
+                    {inv.invoiceNo}
+                  </TableCell>
+                  <TableCell className="font-medium text-[#0F172A]">{inv.customer}</TableCell>
+                  <TableCell className="font-mono text-xs text-[#64748B] tabular-nums">{inv.gstin}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatCurrency(inv.taxable)}</TableCell>
+                  <TableCell className="text-right text-[#64748B] tabular-nums">{formatCurrency(inv.gst)}</TableCell>
+                  <TableCell className="text-right font-semibold text-[#0F172A] tabular-nums">
                     {formatCurrency(inv.total)}
                   </TableCell>
-                  <TableCell className="text-slate-500">{formatDate(inv.dueDate)}</TableCell>
+                  <TableCell className="text-[#64748B] tabular-nums">{formatDate(inv.dueDate)}</TableCell>
                   <TableCell>
                     <Badge
                       variant={

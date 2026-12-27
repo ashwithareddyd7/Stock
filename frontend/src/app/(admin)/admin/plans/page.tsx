@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/query-state";
 import { useServiceQuery } from "@/hooks/use-service-query";
 import { adminService } from "@/services/admin.service";
+import { cn } from "@/lib/utils";
 
 export default function AdminPlansPage() {
   const { data, loading, error, retry } = useServiceQuery(
@@ -38,23 +39,39 @@ export default function AdminPlansPage() {
           <QueryEmptyState title="No subscription plans found" />
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-3">
           {data.map((plan) => (
-            <Card key={plan.name}>
-              <CardHeader className="flex flex-row items-start justify-between space-y-0">
+            <Card
+              key={plan.name}
+              className={cn(
+                "flex flex-col",
+                plan.popular ? "border-[#4F46E5] ring-1 ring-[#4F46E5]/20" : "border-[#E2E8F0]"
+              )}
+            >
+              <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-3">
                 <div>
-                  <CardTitle className="text-base">{plan.name}</CardTitle>
-                  <CardDescription>{plan.desc}</CardDescription>
+                  <CardTitle className="text-[16px] font-semibold text-[#0F172A]">
+                    {plan.name}
+                  </CardTitle>
+                  <CardDescription className="mt-1 text-[13px] text-[#64748B]">
+                    {plan.desc}
+                  </CardDescription>
                 </div>
                 {plan.popular ? <Badge variant="info">Popular</Badge> : null}
               </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-2xl font-bold text-slate-900">{plan.price}</p>
-                <ul className="space-y-2 text-sm text-slate-600">
+              <CardContent className="flex-1 space-y-5">
+                <div className="border-b border-[#E2E8F0] pb-4">
+                  <p className="text-[28px] font-bold tracking-tight text-[#0F172A] tabular-nums">
+                    {plan.price}
+                  </p>
+                </div>
+                <ul className="space-y-2.5 text-[13px] text-[#475569]">
                   {plan.features.map((feat) => (
-                    <li key={feat} className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-emerald-600" />
-                      {feat}
+                    <li key={feat} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#F0FDF4] text-[#16A34A]">
+                        <Check className="h-3 w-3" />
+                      </span>
+                      <span>{feat}</span>
                     </li>
                   ))}
                 </ul>

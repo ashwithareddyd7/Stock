@@ -1,9 +1,10 @@
 "use client";
 
+import * as React from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { ExportCsvButton } from "@/components/ui/export-csv-button";
-import { DataTableContainer } from "@/components/tables/data-table-shell";
+import { DataTableContainer, TableToolbar } from "@/components/tables/data-table-shell";
 import {
   QueryEmptyState,
   QueryErrorState,
@@ -22,12 +23,26 @@ import { formatDateTime } from "@/lib/formatters";
 import { inventoryService } from "@/services/inventory.service";
 
 export default function StockLedgerPage() {
+  const [search, setSearch] = React.useState("");
   const { data, loading, error, retry } = useServiceQuery(
     () => inventoryService.listLedger(),
     "Unable to load stock ledger."
   );
 
-  const rows = (data ?? []).map((e) => [
+  const items = React.useMemo(() => {
+    const list = data ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (e) =>
+        e.reference.toLowerCase().includes(q) ||
+        e.sku.toLowerCase().includes(q) ||
+        e.productName.toLowerCase().includes(q) ||
+        e.warehouseName.toLowerCase().includes(q)
+    );
+  }, [data, search]);
+
+  const rows = items.map((e) => [
     e.reference,
     e.timestamp,
     e.sku,
@@ -40,7 +55,7 @@ export default function StockLedgerPage() {
   ]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-[1440px] mx-auto">
       <PageHeader
         title="Stock Ledger"
         description="Immutable movement audit trail across receipts, dispatches, transfers, and adjustments."
@@ -56,11 +71,16 @@ export default function StockLedgerPage() {
       />
 
       <DataTableContainer>
+        <TableToolbar
+          searchPlaceholder="Search reference, SKU, product, or warehouse..."
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
         {loading ? (
           <QueryLoadingSkeleton />
         ) : error ? (
           <QueryErrorState message={error} onRetry={retry} />
-        ) : !data || data.length === 0 ? (
+        ) : items.length === 0 ? (
           <QueryEmptyState title="No ledger movements found" />
         ) : (
           <Table>
@@ -76,30 +96,30 @@ export default function StockLedgerPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((entry) => (
+              {items.map((entry) => (
                 <TableRow key={entry.id}>
-                  <TableCell className="font-mono text-xs font-medium text-slate-900">
+                  <TableCell className="font-mono text-xs font-medium text-[#0F172A] tabular-nums">
                     {entry.reference}
                   </TableCell>
-                  <TableCell className="text-xs text-slate-500">
+                  <TableCell className="text-xs text-[#64748B] tabular-nums">
                     {formatDateTime(entry.timestamp)}
                   </TableCell>
                   <TableCell>
-                    <p className="font-medium text-slate-900">{entry.productName}</p>
-                    <p className="text-xs text-slate-500">{entry.sku}</p>
+                    <p className="font-medium text-[#0F172A]">{entry.productName}</p>
+                    <p className="font-mono text-xs text-[#64748B]">{entry.sku}</p>
                   </TableCell>
-                  <TableCell>{entry.warehouseName}</TableCell>
+                  <TableCell className="text-[#64748B]">{entry.warehouseName}</TableCell>
                   <TableCell>
                     <Badge variant="neutral">{entry.type.replace(/_/g, " ")}</Badge>
                   </TableCell>
                   <TableCell
-                    className={`text-right font-semibold ${
-                      entry.quantityChange >= 0 ? "text-emerald-600" : "text-red-600"
+                    className={`text-right font-semibold tabular-nums ${
+                      entry.quantityChange >= 0 ? "text-[#15803D]" : "text-[#B91C1C]"
                     }`}
                   >
                     {entry.quantityChange > 0 ? `+${entry.quantityChange}` : entry.quantityChange}
                   </TableCell>
-                  <TableCell className="text-right font-medium text-slate-900">
+                  <TableCell className="text-right font-semibold text-[#0F172A] tabular-nums">
                     {entry.balanceAfter}
                   </TableCell>
                 </TableRow>

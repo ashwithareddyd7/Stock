@@ -1,9 +1,12 @@
 "use client";
 
+import * as React from "react";
+import { CheckCircle2, Clock, CreditCard } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { PendingApiActionButton } from "@/components/ui/api-action-button";
-import { DataTableContainer } from "@/components/tables/data-table-shell";
+import { DataTableContainer, TableToolbar } from "@/components/tables/data-table-shell";
 import {
   QueryEmptyState,
   QueryErrorState,
@@ -18,17 +21,33 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useServiceQuery } from "@/hooks/use-service-query";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
 import { billingService } from "@/services/billing.service";
 
 export default function PaymentsPage() {
+  const [search, setSearch] = React.useState("");
   const { data, loading, error, retry } = useServiceQuery(
     () => billingService.listPayments(),
     "Unable to load payments."
   );
 
+  const items = React.useMemo(() => {
+    const list = data ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (p) =>
+        p.receiptNo.toLowerCase().includes(q) ||
+        p.invoiceNo.toLowerCase().includes(q) ||
+        p.customer.toLowerCase().includes(q)
+    );
+  }, [data, search]);
+
+  const totalCollected = (data ?? []).reduce((sum, p) => sum + p.amount, 0);
+  const settled = (data ?? []).filter((p) => p.status === "settled").length;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-[1440px] mx-auto">
       <PageHeader
         title="Payments"
         description="Track received customer payments and reconciliation statuses."
@@ -43,12 +62,42 @@ export default function PaymentsPage() {
         }
       />
 
+      <section className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          title="Total Collected"
+          value={formatCurrency(totalCollected)}
+          subtitle={`${(data ?? []).length} payment receipts`}
+          icon={<CreditCard className="h-3.5 w-3.5" />}
+        />
+        <StatCard
+          title="Settled"
+          value={formatNumber(settled)}
+          change="Reconciled"
+          trend="up"
+          subtitle="Bank confirmed"
+          icon={<CheckCircle2 className="h-3.5 w-3.5" />}
+          iconClassName="bg-[#F0FDF4] text-[#15803D]"
+        />
+        <StatCard
+          title="Pending"
+          value={formatNumber((data ?? []).length - settled)}
+          subtitle="Awaiting settlement"
+          icon={<Clock className="h-3.5 w-3.5" />}
+          iconClassName="bg-[#FFFBEB] text-[#B45309]"
+        />
+      </section>
+
       <DataTableContainer>
+        <TableToolbar
+          searchPlaceholder="Search receipt, invoice, or customer..."
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
         {loading ? (
           <QueryLoadingSkeleton />
         ) : error ? (
           <QueryErrorState message={error} onRetry={retry} />
-        ) : !data || data.length === 0 ? (
+        ) : items.length === 0 ? (
           <QueryEmptyState title="No payments recorded" />
         ) : (
           <Table>
@@ -64,14 +113,18 @@ export default function PaymentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((p) => (
+              {items.map((p) => (
                 <TableRow key={p.id}>
-                  <TableCell className="font-medium text-slate-900">{p.receiptNo}</TableCell>
-                  <TableCell className="font-mono text-xs text-slate-600">{p.invoiceNo}</TableCell>
-                  <TableCell>{p.customer}</TableCell>
-                  <TableCell>{p.method}</TableCell>
-                  <TableCell className="text-slate-500">{formatDate(p.date)}</TableCell>
-                  <TableCell className="text-right font-semibold text-slate-900">
+                  <TableCell className="font-mono text-xs font-medium text-[#0F172A] tabular-nums">
+                    {p.receiptNo}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs text-[#64748B] tabular-nums">
+                    {p.invoiceNo}
+                  </TableCell>
+                  <TableCell className="font-medium text-[#0F172A]">{p.customer}</TableCell>
+                  <TableCell className="text-[#64748B]">{p.method}</TableCell>
+                  <TableCell className="text-[#64748B] tabular-nums">{formatDate(p.date)}</TableCell>
+                  <TableCell className="text-right font-semibold text-[#0F172A] tabular-nums">
                     {formatCurrency(p.amount)}
                   </TableCell>
                   <TableCell>

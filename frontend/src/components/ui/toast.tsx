@@ -60,7 +60,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 "pointer-events-auto flex items-start gap-3 rounded-lg border bg-white p-3.5 shadow-lg",
                 item.variant === "success" && "border-emerald-200",
                 item.variant === "error" && "border-red-200",
-                item.variant === "info" && "border-blue-200",
+                item.variant === "info" && "border-[#C7D2FE]",
                 (!item.variant || item.variant === "default") && "border-slate-200"
               )}
             >
@@ -69,7 +69,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   "mt-0.5 h-4 w-4 shrink-0",
                   item.variant === "success" && "text-emerald-600",
                   item.variant === "error" && "text-red-600",
-                  item.variant === "info" && "text-blue-600",
+                  item.variant === "info" && "text-[#4F46E5]",
                   (!item.variant || item.variant === "default") && "text-slate-600"
                 )}
               />

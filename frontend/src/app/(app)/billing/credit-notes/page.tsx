@@ -1,9 +1,10 @@
 "use client";
 
+import * as React from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { PendingApiActionButton } from "@/components/ui/api-action-button";
-import { DataTableContainer } from "@/components/tables/data-table-shell";
+import { DataTableContainer, TableToolbar } from "@/components/tables/data-table-shell";
 import {
   QueryEmptyState,
   QueryErrorState,
@@ -22,13 +23,26 @@ import { formatCurrency, formatDate } from "@/lib/formatters";
 import { billingService } from "@/services/billing.service";
 
 export default function CreditNotesPage() {
+  const [search, setSearch] = React.useState("");
   const { data, loading, error, retry } = useServiceQuery(
     () => billingService.listCreditNotes(),
     "Unable to load credit notes."
   );
 
+  const items = React.useMemo(() => {
+    const list = data ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (cn) =>
+        cn.noteNo.toLowerCase().includes(q) ||
+        cn.invoiceNo.toLowerCase().includes(q) ||
+        cn.customer.toLowerCase().includes(q)
+    );
+  }, [data, search]);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-[1440px] mx-auto">
       <PageHeader
         title="Credit Notes"
         description="Manage issued credit memos linked to customer returns and billing adjustments."
@@ -44,11 +58,16 @@ export default function CreditNotesPage() {
       />
 
       <DataTableContainer>
+        <TableToolbar
+          searchPlaceholder="Search credit note, invoice ref, or customer..."
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
         {loading ? (
           <QueryLoadingSkeleton />
         ) : error ? (
           <QueryErrorState message={error} onRetry={retry} />
-        ) : !data || data.length === 0 ? (
+        ) : items.length === 0 ? (
           <QueryEmptyState title="No credit notes found" />
         ) : (
           <Table>
@@ -64,14 +83,18 @@ export default function CreditNotesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((cn) => (
+              {items.map((cn) => (
                 <TableRow key={cn.id}>
-                  <TableCell className="font-medium text-slate-900">{cn.noteNo}</TableCell>
-                  <TableCell className="font-mono text-xs text-slate-600">{cn.invoiceNo}</TableCell>
-                  <TableCell>{cn.customer}</TableCell>
-                  <TableCell className="text-slate-500">{cn.reason}</TableCell>
-                  <TableCell className="text-slate-500">{formatDate(cn.date)}</TableCell>
-                  <TableCell className="text-right font-semibold text-slate-900">
+                  <TableCell className="font-mono text-xs font-medium text-[#0F172A] tabular-nums">
+                    {cn.noteNo}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs text-[#64748B] tabular-nums">
+                    {cn.invoiceNo}
+                  </TableCell>
+                  <TableCell className="font-medium text-[#0F172A]">{cn.customer}</TableCell>
+                  <TableCell className="text-[#64748B]">{cn.reason}</TableCell>
+                  <TableCell className="text-[#64748B] tabular-nums">{formatDate(cn.date)}</TableCell>
+                  <TableCell className="text-right font-semibold text-[#0F172A] tabular-nums">
                     {formatCurrency(cn.amount)}
                   </TableCell>
                   <TableCell>

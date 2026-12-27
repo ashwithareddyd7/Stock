@@ -56,14 +56,14 @@ export function PendingApiActionButton({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-slate-700">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+        <div className="flex items-start gap-2.5 rounded-md border border-[#C7D2FE] bg-[#EEF2FF]/70 p-3.5 text-xs text-[#334155]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#4F46E5]" aria-hidden="true" />
           <div className="space-y-1">
-            <p className="font-medium text-slate-900">Required API contract</p>
-            <code className="block rounded bg-white px-2 py-1 font-mono text-[11px] text-slate-800 border border-blue-100">
+            <p className="font-medium text-[#0F172A]">Required API contract</p>
+            <code className="block rounded bg-white px-2 py-1 font-mono text-[11px] text-[#0F172A] border border-[#E0E7FF]">
               {endpointContract}
             </code>
-            <p className="text-slate-600">
+            <p className="text-[#475569]">
               See <span className="font-mono">frontend/API_CONTRACT.md</span> for request/response payload details.
             </p>
           </div>

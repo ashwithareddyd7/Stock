@@ -1,9 +1,12 @@
 "use client";
 
+import * as React from "react";
+import { CheckCircle2, Clock, Receipt } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { PendingApiActionButton } from "@/components/ui/api-action-button";
-import { DataTableContainer } from "@/components/tables/data-table-shell";
+import { DataTableContainer, TableToolbar } from "@/components/tables/data-table-shell";
 import {
   QueryEmptyState,
   QueryErrorState,
@@ -18,17 +21,31 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useServiceQuery } from "@/hooks/use-service-query";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
 import { salesService } from "@/services/sales.service";
 
 export default function SupplierBillsPage() {
+  const [search, setSearch] = React.useState("");
   const { data, loading, error, retry } = useServiceQuery(
     () => salesService.listSupplierBills(),
     "Unable to load supplier bills."
   );
 
+  const items = React.useMemo(() => {
+    const list = data ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (b) =>
+        b.billNo.toLowerCase().includes(q) || b.supplier.toLowerCase().includes(q)
+    );
+  }, [data, search]);
+
+  const totalAmount = (data ?? []).reduce((sum, b) => sum + b.amount, 0);
+  const paidCount = (data ?? []).filter((b) => b.status === "paid").length;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-[1440px] mx-auto">
       <PageHeader
         title="Supplier Bills"
         description="Track vendor invoices, payment due dates, and payable balances."
@@ -43,12 +60,44 @@ export default function SupplierBillsPage() {
         }
       />
 
+      <section className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          title="Total Payables"
+          value={formatCurrency(totalAmount)}
+          subtitle={`${(data ?? []).length} supplier bills`}
+          icon={<Receipt className="h-3.5 w-3.5" />}
+        />
+        <StatCard
+          title="Paid Bills"
+          value={formatNumber(paidCount)}
+          change="Settled"
+          trend="up"
+          subtitle="Cleared payments"
+          icon={<CheckCircle2 className="h-3.5 w-3.5" />}
+          iconClassName="bg-[#F0FDF4] text-[#15803D]"
+        />
+        <StatCard
+          title="Pending / Partial"
+          value={formatNumber((data ?? []).length - paidCount)}
+          change="Review"
+          trend="neutral"
+          subtitle="Upcoming due dates"
+          icon={<Clock className="h-3.5 w-3.5" />}
+          iconClassName="bg-[#FFFBEB] text-[#B45309]"
+        />
+      </section>
+
       <DataTableContainer>
+        <TableToolbar
+          searchPlaceholder="Search bill number or supplier..."
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
         {loading ? (
           <QueryLoadingSkeleton />
         ) : error ? (
           <QueryErrorState message={error} onRetry={retry} />
-        ) : !data || data.length === 0 ? (
+        ) : items.length === 0 ? (
           <QueryEmptyState title="No supplier bills found" />
         ) : (
           <Table>
@@ -62,12 +111,14 @@ export default function SupplierBillsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((b) => (
+              {items.map((b) => (
                 <TableRow key={b.id}>
-                  <TableCell className="font-medium text-slate-900">{b.billNo}</TableCell>
-                  <TableCell>{b.supplier}</TableCell>
-                  <TableCell className="text-slate-500">{formatDate(b.dueDate)}</TableCell>
-                  <TableCell className="text-right font-medium text-slate-900">
+                  <TableCell className="font-mono text-xs font-medium text-[#0F172A] tabular-nums">
+                    {b.billNo}
+                  </TableCell>
+                  <TableCell className="font-medium text-[#0F172A]">{b.supplier}</TableCell>
+                  <TableCell className="text-[#64748B] tabular-nums">{formatDate(b.dueDate)}</TableCell>
+                  <TableCell className="text-right font-semibold text-[#0F172A] tabular-nums">
                     {formatCurrency(b.amount)}
                   </TableCell>
                   <TableCell>

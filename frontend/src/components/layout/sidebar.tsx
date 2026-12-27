@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PanelLeftClose, PanelLeftOpen, ShieldCheck } from "lucide-react";
+import { Boxes, PanelLeftClose, PanelLeftOpen, ShieldCheck } from "lucide-react";
 import { APP_NAME, APP_NAV_SECTIONS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { NavIcon } from "@/components/layout/nav-icon";
@@ -19,22 +19,28 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
   return (
     <aside
       className={cn(
-        "hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 border-r border-slate-200 bg-white transition-all duration-200",
+        "hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 border-r border-[#E2E8F0] bg-white transition-all duration-200",
         collapsed ? "lg:w-[72px]" : "lg:w-64"
       )}
       aria-label="Primary navigation"
     >
-      <div className="flex h-14 items-center justify-between border-b border-slate-200 px-3">
+      <div className="flex h-[60px] items-center justify-between border-b border-[#E2E8F0] px-4">
         <Link
           href="/dashboard"
-          className={cn("flex items-center gap-2.5 overflow-hidden", collapsed && "mx-auto")}
+          className={cn("flex items-center gap-2.5 overflow-hidden min-w-0", collapsed && "mx-auto")}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo/logo.svg" alt="" className="h-8 w-8 shrink-0" />
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#4F46E5] text-white">
+            <Boxes className="h-4 w-4" aria-hidden="true" />
+          </div>
           {!collapsed ? (
-            <span className="truncate text-sm font-bold tracking-tight text-[#0f172a]">
-              {APP_NAME}
-            </span>
+            <div className="min-w-0">
+              <span className="block truncate text-[15px] font-semibold leading-tight tracking-tight text-[#0F172A]">
+                {APP_NAME}
+              </span>
+              <span className="block truncate text-[11px] font-medium text-[#64748B]">
+                Meridian Supply Co.
+              </span>
+            </div>
           ) : null}
         </Link>
         {!collapsed ? (
@@ -42,7 +48,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
             type="button"
             onClick={onToggleCollapse}
             aria-label="Collapse sidebar"
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-md p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
           >
             <PanelLeftClose className="h-4 w-4" />
           </button>
@@ -50,27 +56,28 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
       </div>
 
       {collapsed ? (
-        <div className="flex justify-center border-b border-slate-100 py-2">
+        <div className="flex justify-center border-b border-[#E2E8F0] py-2">
           <button
             type="button"
             onClick={onToggleCollapse}
             aria-label="Expand sidebar"
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-md p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
           >
             <PanelLeftOpen className="h-4 w-4" />
           </button>
         </div>
       ) : null}
 
-      <div className="p-3 border-b border-slate-100">
+      <div className="p-3 border-b border-[#E2E8F0]">
         <OrgSwitcher collapsed={collapsed} />
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
-        {APP_NAV_SECTIONS.map((section) => (
+      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+        {APP_NAV_SECTIONS.map((section, idx) => (
           <div key={section.title}>
+            {idx > 0 ? <div className="mb-3 border-t border-[#E2E8F0]" /> : null}
             {!collapsed ? (
-              <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                 {section.title}
               </p>
             ) : null}
@@ -87,18 +94,18 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                       aria-current={isActive ? "page" : undefined}
                       title={collapsed ? item.label : undefined}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors",
+                        "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors duration-150",
                         collapsed && "justify-center px-2",
                         isActive
-                          ? "bg-[#1e3a5f] text-white"
-                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                          ? "bg-[#EEF2FF] text-[#3730A3]"
+                          : "text-[#0F172A] hover:bg-[#F1F5F9]"
                       )}
                     >
                       <NavIcon
                         name={item.icon}
                         className={cn(
                           "h-4 w-4 shrink-0",
-                          isActive ? "text-white" : "text-slate-400"
+                          isActive ? "text-[#3730A3]" : "text-[#64748B]"
                         )}
                       />
                       {!collapsed ? <span className="truncate">{item.label}</span> : null}
@@ -111,16 +118,16 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
         ))}
       </nav>
 
-      <div className="border-t border-slate-200 p-2.5">
+      <div className="border-t border-[#E2E8F0] p-3">
         <Link
           href="/admin/dashboard"
           title={collapsed ? "Platform Admin" : undefined}
           className={cn(
-            "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+            "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A] transition-colors",
             collapsed && "justify-center px-2"
           )}
         >
-          <ShieldCheck className="h-4 w-4 shrink-0 text-slate-400" />
+          <ShieldCheck className="h-4 w-4 shrink-0 text-[#64748B]" />
           {!collapsed ? <span>Platform Admin</span> : null}
         </Link>
       </div>

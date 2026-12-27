@@ -6,16 +6,9 @@ import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Lock } from "lucide-react";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
 import { authService } from "@/services/auth.service";
@@ -66,81 +59,89 @@ function ResetPasswordForm() {
   };
 
   return (
-    <Card>
-      <CardHeader className="space-y-1.5">
-        <CardTitle className="text-xl">Choose a new password</CardTitle>
-        <CardDescription>
-          Use at least 8 characters including letters and numbers.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {!token ? (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <span>
-              No reset token found in the URL query string (<code className="font-mono">?token=...</code>). You can still preview form validation below.
-            </span>
-          </div>
-        ) : null}
+    <AuthShell
+      title="Choose a new password"
+      description="Use at least 8 characters including letters and numbers."
+      footer={
+        <Link
+          href="/login"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#4F46E5] hover:text-[#3730A3]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to sign in
+        </Link>
+      }
+    >
+      {!token ? (
+        <div className="flex items-start gap-2 rounded-md border border-[#D97706]/30 bg-[#FFFBEB] px-3 py-2.5 text-xs text-[#B45309]">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
+          <span>
+            No reset token found in the URL query string (<code className="font-mono">?token=...</code>). You can still preview form validation below.
+          </span>
+        </div>
+      ) : null}
 
-        {message ? (
-          <div className="space-y-4">
-            <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              <span>{message}</span>
-            </div>
-            <Button asChild className="w-full">
-              <Link href="/login">Go to sign in</Link>
-            </Button>
+      {message ? (
+        <div className="space-y-4">
+          <div className="flex items-start gap-2.5 rounded-md border border-[#16A34A]/30 bg-[#F0FDF4] p-3.5 text-sm text-[#15803D]">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#16A34A]" />
+            <span>{message}</span>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-            {serverError ? (
-              <p
-                role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
-              >
-                {serverError}
-              </p>
-            ) : null}
-            <FormField label="New password" htmlFor="password" required error={errors.password?.message}>
+          <Button asChild className="w-full h-10">
+            <Link href="/login">Go to sign in</Link>
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          {serverError ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-md border border-[#DC2626] bg-[#FEF2F2] px-3 py-2.5 text-[13px] text-[#B91C1C]"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{serverError}</span>
+            </div>
+          ) : null}
+          <FormField label="New password" htmlFor="password" required error={errors.password?.message}>
+            <div className="relative flex items-center">
+              <Lock className="pointer-events-none absolute left-3 h-4 w-4 text-[#64748B]" />
               <Input
                 id="password"
                 type="password"
                 placeholder="Enter new password"
                 autoComplete="new-password"
+                className="pl-9 h-10"
                 error={errors.password?.message}
                 {...register("password")}
               />
-            </FormField>
-            <FormField
-              label="Confirm password"
-              htmlFor="confirmPassword"
-              required
-              error={errors.confirmPassword?.message}
-            >
+            </div>
+          </FormField>
+          <FormField
+            label="Confirm password"
+            htmlFor="confirmPassword"
+            required
+            error={errors.confirmPassword?.message}
+          >
+            <div className="relative flex items-center">
+              <Lock className="pointer-events-none absolute left-3 h-4 w-4 text-[#64748B]" />
               <Input
                 id="confirmPassword"
                 type="password"
                 placeholder="Re-enter new password"
                 autoComplete="new-password"
+                className="pl-9 h-10"
                 error={errors.confirmPassword?.message}
                 {...register("confirmPassword")}
               />
-            </FormField>
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Update password
-            </Button>
-          </form>
-        )}
-      </CardContent>
-      <CardFooter className="justify-center border-t border-slate-100 pt-4">
-        <Link href="/login" className="text-xs font-medium text-[#1e3a5f] hover:underline">
-          Back to sign in
-        </Link>
-      </CardFooter>
-    </Card>
+            </div>
+          </FormField>
+          <Button type="submit" className="w-full h-10" disabled={isSubmitting}>
+            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            Update password
+          </Button>
+        </form>
+      )}
+    </AuthShell>
   );
 }
 
@@ -148,11 +149,9 @@ export default function ResetPasswordPage() {
   return (
     <React.Suspense
       fallback={
-        <Card>
-          <CardContent className="p-6 text-center text-sm text-slate-500">
-            Loading reset form...
-          </CardContent>
-        </Card>
+        <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-sm text-[#64748B]">
+          Loading reset form...
+        </div>
       }
     >
       <ResetPasswordForm />

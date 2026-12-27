@@ -1,9 +1,10 @@
 "use client";
 
+import * as React from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { PendingApiActionButton } from "@/components/ui/api-action-button";
-import { DataTableContainer } from "@/components/tables/data-table-shell";
+import { DataTableContainer, TableToolbar } from "@/components/tables/data-table-shell";
 import {
   QueryEmptyState,
   QueryErrorState,
@@ -22,13 +23,26 @@ import { formatDate } from "@/lib/formatters";
 import { inventoryService } from "@/services/inventory.service";
 
 export default function TransfersPage() {
+  const [search, setSearch] = React.useState("");
   const { data, loading, error, retry } = useServiceQuery(
     () => inventoryService.listTransfers(),
     "Unable to load stock transfers."
   );
 
+  const items = React.useMemo(() => {
+    const list = data ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (t) =>
+        t.transferNo.toLowerCase().includes(q) ||
+        t.fromWarehouse.toLowerCase().includes(q) ||
+        t.toWarehouse.toLowerCase().includes(q)
+    );
+  }, [data, search]);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-[1440px] mx-auto">
       <PageHeader
         title="Stock Transfers"
         description="Move inventory safely between warehouses with in-transit tracking."
@@ -44,11 +58,16 @@ export default function TransfersPage() {
       />
 
       <DataTableContainer>
+        <TableToolbar
+          searchPlaceholder="Search transfer number or warehouse..."
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
         {loading ? (
           <QueryLoadingSkeleton />
         ) : error ? (
           <QueryErrorState message={error} onRetry={retry} />
-        ) : !data || data.length === 0 ? (
+        ) : items.length === 0 ? (
           <QueryEmptyState title="No stock transfers found" />
         ) : (
           <Table>
@@ -63,15 +82,17 @@ export default function TransfersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((t) => (
+              {items.map((t) => (
                 <TableRow key={t.id}>
-                  <TableCell className="font-medium text-slate-900">{t.transferNo}</TableCell>
-                  <TableCell>{t.fromWarehouse}</TableCell>
-                  <TableCell>{t.toWarehouse}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="font-mono text-xs font-medium text-[#0F172A] tabular-nums">
+                    {t.transferNo}
+                  </TableCell>
+                  <TableCell className="font-medium text-[#0F172A]">{t.fromWarehouse}</TableCell>
+                  <TableCell className="text-[#64748B]">{t.toWarehouse}</TableCell>
+                  <TableCell className="text-right tabular-nums text-[#0F172A]">
                     {t.itemsCount} SKUs ({t.totalQty} units)
                   </TableCell>
-                  <TableCell className="text-slate-500">{formatDate(t.scheduledDate)}</TableCell>
+                  <TableCell className="text-[#64748B] tabular-nums">{formatDate(t.scheduledDate)}</TableCell>
                   <TableCell>
                     <Badge
                       variant={

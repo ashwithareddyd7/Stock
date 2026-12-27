@@ -5,16 +5,9 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, Building2, CheckCircle2, Loader2, Lock, Mail, User } from "lucide-react";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
 import { authService } from "@/services/auth.service";
@@ -54,98 +47,115 @@ export default function RegisterPage() {
   };
 
   return (
-    <Card>
-      <CardHeader className="space-y-1.5">
-        <CardTitle className="text-xl">Create your account</CardTitle>
-        <CardDescription>
-          Set up your organization workspace for multi-warehouse inventory.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {successMessage ? (
-          <div className="space-y-4">
-            <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              <span>{successMessage}</span>
-            </div>
-            <Button asChild className="w-full">
-              <Link href="/login">Proceed to sign in</Link>
-            </Button>
+    <AuthShell
+      title="Create your account"
+      description="Set up your organization workspace for multi-warehouse inventory."
+      heroTitle="Launch your multi-warehouse workspace in minutes."
+      heroDescription="Track products, automate purchase orders, reconcile stock counts, and issue GST invoices from one connected platform."
+      footer={
+        <p className="text-[13px] text-[#64748B]">
+          Already have an account?{" "}
+          <Link href="/login" className="font-medium text-[#4F46E5] hover:text-[#3730A3]">
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      {successMessage ? (
+        <div className="space-y-4">
+          <div className="flex items-start gap-2.5 rounded-md border border-[#16A34A]/30 bg-[#F0FDF4] p-3.5 text-sm text-[#15803D]">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#16A34A]" />
+            <span>{successMessage}</span>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-            {serverError ? (
-              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                {serverError}
-              </p>
-            ) : null}
+          <Button asChild className="w-full h-10">
+            <Link href="/login">Proceed to sign in</Link>
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          {serverError ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-md border border-[#DC2626] bg-[#FEF2F2] px-3 py-2.5 text-[13px] text-[#B91C1C]"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{serverError}</span>
+            </div>
+          ) : null}
 
-            <FormField label="Full name" htmlFor="fullName" required error={errors.fullName?.message}>
+          <FormField label="Full name" htmlFor="fullName" required error={errors.fullName?.message}>
+            <div className="relative flex items-center">
+              <User className="pointer-events-none absolute left-3 h-4 w-4 text-[#64748B]" />
               <Input
                 id="fullName"
                 placeholder="Aarav Sharma"
+                className="pl-9 h-10"
                 error={errors.fullName?.message}
                 {...register("fullName")}
               />
-            </FormField>
+            </div>
+          </FormField>
 
-            <FormField
-              label="Organization name"
-              htmlFor="organizationName"
-              required
-              error={errors.organizationName?.message}
-            >
+          <FormField
+            label="Organization name"
+            htmlFor="organizationName"
+            required
+            error={errors.organizationName?.message}
+          >
+            <div className="relative flex items-center">
+              <Building2 className="pointer-events-none absolute left-3 h-4 w-4 text-[#64748B]" />
               <Input
                 id="organizationName"
                 placeholder="Meridian Supply Co."
+                className="pl-9 h-10"
                 error={errors.organizationName?.message}
                 {...register("organizationName")}
               />
-            </FormField>
+            </div>
+          </FormField>
 
-            <FormField label="Work email" htmlFor="email" required error={errors.email?.message}>
+          <FormField label="Work email" htmlFor="email" required error={errors.email?.message}>
+            <div className="relative flex items-center">
+              <Mail className="pointer-events-none absolute left-3 h-4 w-4 text-[#64748B]" />
               <Input
                 id="email"
                 type="email"
                 placeholder="name@company.com"
                 autoComplete="email"
+                className="pl-9 h-10"
                 error={errors.email?.message}
                 {...register("email")}
               />
-            </FormField>
+            </div>
+          </FormField>
 
-            <FormField
-              label="Password"
-              htmlFor="password"
-              required
-              hint="Minimum 8 characters"
-              error={errors.password?.message}
-            >
+          <FormField
+            label="Password"
+            htmlFor="password"
+            required
+            hint="Minimum 8 characters"
+            error={errors.password?.message}
+          >
+            <div className="relative flex items-center">
+              <Lock className="pointer-events-none absolute left-3 h-4 w-4 text-[#64748B]" />
               <Input
                 id="password"
                 type="password"
                 placeholder="Create a strong password"
                 autoComplete="new-password"
+                className="pl-9 h-10"
                 error={errors.password?.message}
                 {...register("password")}
               />
-            </FormField>
+            </div>
+          </FormField>
 
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {isSubmitting ? "Creating account..." : "Create account"}
-            </Button>
-          </form>
-        )}
-      </CardContent>
-      <CardFooter className="justify-center border-t border-slate-100 pt-4">
-        <p className="text-xs text-slate-500">
-          Already have an account?{" "}
-          <Link href="/login" className="font-medium text-[#1e3a5f] hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </CardFooter>
-    </Card>
+          <Button type="submit" className="w-full h-10" disabled={isSubmitting}>
+            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {isSubmitting ? "Creating account..." : "Create organization account"}
+          </Button>
+        </form>
+      )}
+    </AuthShell>
   );
 }

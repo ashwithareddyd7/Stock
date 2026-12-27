@@ -6,16 +6,9 @@ import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Lock, User } from "lucide-react";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
 import { authService } from "@/services/auth.service";
@@ -61,80 +54,89 @@ function AcceptInviteForm() {
   };
 
   return (
-    <Card>
-      <CardHeader className="space-y-1.5">
-        <CardTitle className="text-xl">Accept team invitation</CardTitle>
-        <CardDescription>
-          Complete your profile to join your organization&apos;s inventory workspace.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {!token ? (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <span>
-              No invitation token detected (<code className="font-mono">?token=...</code>). Form preview remains active for testing.
-            </span>
-          </div>
-        ) : null}
+    <AuthShell
+      title="Accept team invitation"
+      description="Complete your profile to join your organization's inventory workspace."
+      heroTitle="Collaborate across operations, finance, and fulfillment."
+      heroDescription="Role-based permissions keep warehouse managers, buyers, and accountants aligned on one real-time ledger."
+      footer={
+        <p className="text-[13px] text-[#64748B]">
+          Already activated?{" "}
+          <Link href="/login" className="font-medium text-[#4F46E5] hover:text-[#3730A3]">
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      {!token ? (
+        <div className="flex items-start gap-2 rounded-md border border-[#D97706]/30 bg-[#FFFBEB] px-3 py-2.5 text-xs text-[#B45309]">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
+          <span>
+            No invitation token detected (<code className="font-mono">?token=...</code>). Form preview remains active for testing.
+          </span>
+        </div>
+      ) : null}
 
-        {message ? (
-          <div className="space-y-4">
-            <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              <span>{message}</span>
-            </div>
-            <Button asChild className="w-full">
-              <Link href="/dashboard">Open dashboard</Link>
-            </Button>
+      {message ? (
+        <div className="space-y-4">
+          <div className="flex items-start gap-2.5 rounded-md border border-[#16A34A]/30 bg-[#F0FDF4] p-3.5 text-sm text-[#15803D]">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#16A34A]" />
+            <span>{message}</span>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-            {serverError ? (
-              <p
-                role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
-              >
-                {serverError}
-              </p>
-            ) : null}
-            <FormField label="Full name" htmlFor="fullName" required error={errors.fullName?.message}>
+          <Button asChild className="w-full h-10">
+            <Link href="/dashboard">Open dashboard</Link>
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          {serverError ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-md border border-[#DC2626] bg-[#FEF2F2] px-3 py-2.5 text-[13px] text-[#B91C1C]"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{serverError}</span>
+            </div>
+          ) : null}
+          <FormField label="Full name" htmlFor="fullName" required error={errors.fullName?.message}>
+            <div className="relative flex items-center">
+              <User className="pointer-events-none absolute left-3 h-4 w-4 text-[#64748B]" />
               <Input
                 id="fullName"
                 placeholder="Your full name"
+                className="pl-9 h-10"
                 error={errors.fullName?.message}
                 {...register("fullName")}
               />
-            </FormField>
-            <FormField
-              label="Set password"
-              htmlFor="password"
-              required
-              hint="Minimum 8 characters"
-              error={errors.password?.message}
-            >
+            </div>
+          </FormField>
+          <FormField
+            label="Set password"
+            htmlFor="password"
+            required
+            hint="Minimum 8 characters"
+            error={errors.password?.message}
+          >
+            <div className="relative flex items-center">
+              <Lock className="pointer-events-none absolute left-3 h-4 w-4 text-[#64748B]" />
               <Input
                 id="password"
                 type="password"
                 placeholder="Create a password"
                 autoComplete="new-password"
+                className="pl-9 h-10"
                 error={errors.password?.message}
                 {...register("password")}
               />
-            </FormField>
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Accept invitation &amp; join
-            </Button>
-          </form>
-        )}
-      </CardContent>
-      <CardFooter className="justify-center border-t border-slate-100 pt-4">
-        <Link href="/login" className="text-xs font-medium text-[#1e3a5f] hover:underline">
-          Already activated? Sign in
-        </Link>
-      </CardFooter>
-    </Card>
+            </div>
+          </FormField>
+          <Button type="submit" className="w-full h-10" disabled={isSubmitting}>
+            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            Accept invitation &amp; join
+          </Button>
+        </form>
+      )}
+    </AuthShell>
   );
 }
 
@@ -142,11 +144,9 @@ export default function AcceptInvitePage() {
   return (
     <React.Suspense
       fallback={
-        <Card>
-          <CardContent className="p-6 text-center text-sm text-slate-500">
-            Loading invitation form...
-          </CardContent>
-        </Card>
+        <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-sm text-[#64748B]">
+          Loading invitation form...
+        </div>
       }
     >
       <AcceptInviteForm />

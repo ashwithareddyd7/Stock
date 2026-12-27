@@ -1,8 +1,9 @@
 "use client";
 
+import * as React from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { DataTableContainer } from "@/components/tables/data-table-shell";
+import { DataTableContainer, TableToolbar } from "@/components/tables/data-table-shell";
 import {
   QueryEmptyState,
   QueryErrorState,
@@ -13,10 +14,21 @@ import { useServiceQuery } from "@/hooks/use-service-query";
 import { adminService } from "@/services/admin.service";
 
 export default function AdminFeatureFlagsPage() {
+  const [search, setSearch] = React.useState("");
   const { data, loading, error, retry } = useServiceQuery(
     () => adminService.listFeatureFlags(),
     "Unable to load feature flags."
   );
+
+  const items = React.useMemo(() => {
+    const list = data ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (f) =>
+        f.key.toLowerCase().includes(q) || f.description.toLowerCase().includes(q)
+    );
+  }, [data, search]);
 
   return (
     <div className="space-y-6">
@@ -26,11 +38,16 @@ export default function AdminFeatureFlagsPage() {
         breadcrumbs={[{ label: "Admin" }, { label: "Feature Flags" }]}
       />
       <DataTableContainer>
+        <TableToolbar
+          searchPlaceholder="Search flag key or description..."
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
         {loading ? (
           <QueryLoadingSkeleton />
         ) : error ? (
           <QueryErrorState message={error} onRetry={retry} />
-        ) : !data || data.length === 0 ? (
+        ) : items.length === 0 ? (
           <QueryEmptyState title="No feature flags found" />
         ) : (
           <Table>
@@ -43,11 +60,11 @@ export default function AdminFeatureFlagsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((flag) => (
+              {items.map((flag) => (
                 <TableRow key={flag.key}>
-                  <TableCell className="font-mono text-xs font-medium text-slate-900">{flag.key}</TableCell>
-                  <TableCell className="text-slate-600">{flag.description}</TableCell>
-                  <TableCell>{flag.rollout}</TableCell>
+                  <TableCell className="font-mono text-xs font-medium text-[#0F172A]">{flag.key}</TableCell>
+                  <TableCell className="text-[#475569]">{flag.description}</TableCell>
+                  <TableCell className="text-[#0F172A]">{flag.rollout}</TableCell>
                   <TableCell>
                     <Badge variant={flag.enabled ? "success" : "neutral"}>
                       {flag.enabled ? "enabled" : "disabled"}
