@@ -1,21 +1,43 @@
+"use client";
+
 import { PageHeader } from "@/components/layout/page-header";
 import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import { SalesChart } from "@/components/dashboard/sales-chart";
 import { StockChart } from "@/components/dashboard/stock-chart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { MOCK_DASHBOARD_DATA } from "@/mock-data/dashboard";
-import { MOCK_INVENTORY_ITEMS } from "@/mock-data/inventory";
-import { MOCK_LOW_STOCK_PRODUCTS } from "@/mock-data/products";
+import {
+  QueryEmptyState,
+  QueryErrorState,
+  QueryLoadingSkeleton,
+} from "@/components/ui/query-state";
+import { useServiceQuery } from "@/hooks/use-service-query";
+import { USE_MOCK_DATA } from "@/lib/constants";
+import { inventoryService } from "@/services/inventory.service";
+import { productsService } from "@/services/products.service";
+import { reportsService } from "@/services/reports.service";
 
 export default function ReportsPage() {
-  const monthlyRows = MOCK_DASHBOARD_DATA.salesSeries.map((pt) => [
+  const overview = useServiceQuery(
+    () => reportsService.getDashboardOverview(),
+    "Unable to load report overview."
+  );
+  const stock = useServiceQuery(
+    () => inventoryService.listStock(),
+    "Unable to load inventory valuation data."
+  );
+  const lowStock = useServiceQuery(
+    () => productsService.listLowStock(),
+    "Unable to load low stock report data."
+  );
+
+  const monthlyRows = (overview.data?.salesSeries ?? []).map((pt) => [
     pt.month,
     pt.sales,
     pt.purchases,
     pt.orders,
   ]);
 
-  const valuationRows = MOCK_INVENTORY_ITEMS.map((item) => [
+  const valuationRows = (stock.data ?? []).map((item) => [
     item.sku,
     item.productName,
     item.warehouseName,
@@ -26,7 +48,7 @@ export default function ReportsPage() {
     item.stockValue,
   ]);
 
-  const reorderRows = MOCK_LOW_STOCK_PRODUCTS.map((p) => [
+  const reorderRows = (lowStock.data ?? []).map((p) => [
     p.sku,
     p.name,
     p.warehouseName,
@@ -62,7 +84,7 @@ export default function ReportsPage() {
       description: "Available vs. reserved units aggregated by category.",
       filename: "category-stock-preview.csv",
       headers: ["Category", "Available", "Reserved"],
-      rows: MOCK_DASHBOARD_DATA.stockByCategory.map((c) => [c.category, c.available, c.reserved]),
+      rows: (overview.data?.stockByCategory ?? []).map((c) => [c.category, c.available, c.reserved]),
     },
   ];
 
@@ -70,7 +92,11 @@ export default function ReportsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Reports"
-        description="Operational analytics and export-ready report previews (mock data)."
+        description={
+          USE_MOCK_DATA
+            ? "Operational analytics and export-ready report previews (mock service mode)."
+            : "Operational analytics and export-ready reports."
+        }
         breadcrumbs={[{ label: "Operations" }, { label: "Reports" }]}
         actions={
           <ExportCsvButton
@@ -82,10 +108,24 @@ export default function ReportsPage() {
         }
       />
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <SalesChart data={MOCK_DASHBOARD_DATA.salesSeries} />
-        <StockChart data={MOCK_DASHBOARD_DATA.stockByCategory} />
-      </div>
+      {overview.loading ? (
+        <Card>
+          <QueryLoadingSkeleton rows={6} />
+        </Card>
+      ) : overview.error ? (
+        <Card>
+          <QueryErrorState message={overview.error} onRetry={overview.retry} />
+        </Card>
+      ) : !overview.data ? (
+        <Card>
+          <QueryEmptyState title="No report data available" />
+        </Card>
+      ) : (
+        <div className="grid gap-4 xl:grid-cols-2">
+          <SalesChart data={overview.data.salesSeries} />
+          <StockChart data={overview.data.stockByCategory} />
+        </div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         {reportTemplates.map((tpl) => (

@@ -1,7 +1,14 @@
+"use client";
+
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
+import {
+  QueryEmptyState,
+  QueryErrorState,
+  QueryLoadingSkeleton,
+} from "@/components/ui/query-state";
 import {
   Table,
   TableBody,
@@ -10,9 +17,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MOCK_CATEGORIES } from "@/mock-data/products";
+import { useServiceQuery } from "@/hooks/use-service-query";
+import { productsService } from "@/services/products.service";
 
 export default function CategoriesPage() {
+  const { data, loading, error, retry } = useServiceQuery(
+    () => productsService.listCategories(),
+    "Unable to load categories."
+  );
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -30,38 +43,46 @@ export default function CategoriesPage() {
       />
 
       <DataTableContainer>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Code</TableHead>
-              <TableHead>Category Name</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="text-right">Products</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {MOCK_CATEGORIES.map((category) => (
-              <TableRow key={category.id}>
-                <TableCell className="font-mono text-xs text-slate-600">
-                  {category.code}
-                </TableCell>
-                <TableCell className="font-medium text-slate-900">
-                  {category.name}
-                </TableCell>
-                <TableCell className="text-slate-500 max-w-md whitespace-normal">
-                  {category.description}
-                </TableCell>
-                <TableCell className="text-right font-medium text-slate-900">
-                  {category.productCount}
-                </TableCell>
-                <TableCell>
-                  <Badge variant="success">{category.status}</Badge>
-                </TableCell>
+        {loading ? (
+          <QueryLoadingSkeleton />
+        ) : error ? (
+          <QueryErrorState message={error} onRetry={retry} />
+        ) : !data || data.length === 0 ? (
+          <QueryEmptyState title="No categories found" />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Category Name</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead className="text-right">Products</TableHead>
+                <TableHead>Status</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {data.map((category) => (
+                <TableRow key={category.id}>
+                  <TableCell className="font-mono text-xs text-slate-600">
+                    {category.code}
+                  </TableCell>
+                  <TableCell className="font-medium text-slate-900">
+                    {category.name}
+                  </TableCell>
+                  <TableCell className="text-slate-500 max-w-md whitespace-normal">
+                    {category.description}
+                  </TableCell>
+                  <TableCell className="text-right font-medium text-slate-900">
+                    {category.productCount}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="success">{category.status}</Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </DataTableContainer>
     </div>
   );

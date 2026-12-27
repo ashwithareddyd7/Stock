@@ -1,7 +1,14 @@
+"use client";
+
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
+import {
+  QueryEmptyState,
+  QueryErrorState,
+  QueryLoadingSkeleton,
+} from "@/components/ui/query-state";
 import {
   Table,
   TableBody,
@@ -10,10 +17,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useServiceQuery } from "@/hooks/use-service-query";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import { MOCK_PURCHASE_ORDERS } from "@/mock-data/dashboard";
+import { salesService } from "@/services/sales.service";
 
 export default function PurchaseOrdersPage() {
+  const { data, loading, error, retry } = useServiceQuery(
+    () => salesService.listPurchaseOrders(),
+    "Unable to load purchase orders."
+  );
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -31,46 +44,54 @@ export default function PurchaseOrdersPage() {
       />
 
       <DataTableContainer>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>PO Number</TableHead>
-              <TableHead>Supplier</TableHead>
-              <TableHead>Destination</TableHead>
-              <TableHead>Expected Date</TableHead>
-              <TableHead className="text-right">Total Amount</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {MOCK_PURCHASE_ORDERS.map((po) => (
-              <TableRow key={po.id}>
-                <TableCell className="font-medium text-slate-900">{po.poNumber}</TableCell>
-                <TableCell>{po.supplierName}</TableCell>
-                <TableCell>{po.warehouseName}</TableCell>
-                <TableCell className="text-slate-500">{formatDate(po.expectedDate)}</TableCell>
-                <TableCell className="text-right font-medium text-slate-900">
-                  {formatCurrency(po.totalAmount)}
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      po.status === "received"
-                        ? "success"
-                        : po.status === "partial"
-                          ? "warning"
-                          : po.status === "sent"
-                            ? "info"
-                            : "default"
-                    }
-                  >
-                    {po.status}
-                  </Badge>
-                </TableCell>
+        {loading ? (
+          <QueryLoadingSkeleton />
+        ) : error ? (
+          <QueryErrorState message={error} onRetry={retry} />
+        ) : !data || data.length === 0 ? (
+          <QueryEmptyState title="No purchase orders found" />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>PO Number</TableHead>
+                <TableHead>Supplier</TableHead>
+                <TableHead>Destination</TableHead>
+                <TableHead>Expected Date</TableHead>
+                <TableHead className="text-right">Total Amount</TableHead>
+                <TableHead>Status</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {data.map((po) => (
+                <TableRow key={po.id}>
+                  <TableCell className="font-medium text-slate-900">{po.poNumber}</TableCell>
+                  <TableCell>{po.supplierName}</TableCell>
+                  <TableCell>{po.warehouseName}</TableCell>
+                  <TableCell className="text-slate-500">{formatDate(po.expectedDate)}</TableCell>
+                  <TableCell className="text-right font-medium text-slate-900">
+                    {formatCurrency(po.totalAmount)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        po.status === "received"
+                          ? "success"
+                          : po.status === "partial"
+                            ? "warning"
+                            : po.status === "sent"
+                              ? "info"
+                              : "default"
+                      }
+                    >
+                      {po.status}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </DataTableContainer>
     </div>
   );
