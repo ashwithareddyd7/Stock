@@ -134,7 +134,7 @@ export function BarcodeScannerPanel() {
                       {matchedProduct.name}
                     </p>
                     <p className="text-xs text-slate-600">
-                      SKU: {matchedProduct.sku} · Barcode: {matchedProduct.barcode}
+                      SKU: {matchedProduct.sku} · Barcode: {matchedProduct.barcode?.trim() || "—"}
                     </p>
                   </div>
                 </div>

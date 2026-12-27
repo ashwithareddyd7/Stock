@@ -23,9 +23,9 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:4000/api/v1` | Base URL for the backend REST API |
+| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:3000/api/v1` | Base URL for the backend REST API |
 | `NEXT_PUBLIC_USE_MOCK_DATA` | `true` | Uses local mock datasets (`src/mock-data/`) while backend endpoints are in progress |
-| `NEXT_PUBLIC_APP_NAME` | `StockLedger Pro` | Brand name shown in navigation and page titles |
+| `NEXT_PUBLIC_APP_NAME` | `StockPulse` | Brand name shown in navigation and page titles |
 
 ## Scripts
 

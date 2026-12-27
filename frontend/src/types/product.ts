@@ -3,20 +3,23 @@ export type ProductStatus = "active" | "low_stock" | "out_of_stock" | "archived"
 export interface Product {
   id: string;
   sku: string;
-  barcode: string;
+  barcode?: string | null;
   name: string;
   category: string;
+  categoryId?: string;
   unit: string;
   costPrice: number;
   sellingPrice: number;
   gstRate: number;
-  hsnCode: string;
+  hsnCode?: string | null;
+  imageUrl?: string | null;
   onHand: number;
   reserved: number;
   available: number;
   reorderLevel: number;
   warehouseName: string;
   supplierName: string;
+  supplierId?: string;
   status: ProductStatus;
   updatedAt: string;
 }
@@ -41,4 +44,17 @@ export interface CreateProductPayload {
   gstRate: number;
   hsnCode?: string;
   reorderLevel: number;
+  imageUrl?: string;
+}
+
+export interface UpdateProductPayload extends Partial<CreateProductPayload> {
+  status?: ProductStatus;
+}
+
+export interface ProductCatalogSummary {
+  total: number;
+  active: number;
+  lowStock: number;
+  outOfStock: number;
+  archived: number;
 }
