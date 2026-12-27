@@ -62,6 +62,7 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
                         <li key={item.href}>
                           <Link
                             href={item.href}
+                            aria-current={isActive ? "page" : undefined}
                             onClick={onClose}
                             className={cn(
                               "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium",

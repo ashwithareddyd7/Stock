@@ -1,7 +1,7 @@
-import { Plus, Warehouse as WarehouseIcon } from "lucide-react";
+import { Warehouse as WarehouseIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MOCK_WAREHOUSES } from "@/mock-data/inventory";
 
@@ -13,10 +13,12 @@ export default function WarehousesPage() {
         description="Manage storage facilities, utilization capacity, and assigned site managers."
         breadcrumbs={[{ label: "Setup" }, { label: "Warehouses" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            Add Warehouse
-          </Button>
+          <PendingApiActionButton
+            label="Add Warehouse"
+            dialogTitle="Create Warehouse"
+            description="Warehouse creation will save directly to the backend once the endpoint is ready."
+            endpointContract="POST /api/v1/warehouses"
+          />
         }
       />
 

@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -22,10 +21,12 @@ export default function PurchaseOrdersPage() {
         description="Create, issue, and track incoming supplier purchase orders."
         breadcrumbs={[{ label: "Purchasing" }, { label: "Purchase Orders" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            New Purchase Order
-          </Button>
+          <PendingApiActionButton
+            label="New Purchase Order"
+            dialogTitle="Create Purchase Order"
+            description="Purchase order creation and supplier dispatch will connect to the backend purchasing API."
+            endpointContract="POST /api/v1/purchasing/purchase-orders"
+          />
         }
       />
 

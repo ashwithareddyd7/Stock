@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -21,10 +20,12 @@ export default function CategoriesPage() {
         description="Organize your catalog into structured product groups for reporting and stock counts."
         breadcrumbs={[{ label: "Setup" }, { label: "Categories" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            Add Category
-          </Button>
+          <PendingApiActionButton
+            label="Add Category"
+            dialogTitle="Create Product Category"
+            description="Category creation requires the backend catalog API."
+            endpointContract="POST /api/v1/categories"
+          />
         }
       />
 

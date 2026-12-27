@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -26,10 +25,12 @@ export default function CreditNotesPage() {
         description="Manage issued credit memos linked to customer returns and billing adjustments."
         breadcrumbs={[{ label: "Billing" }, { label: "Credit Notes" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            Issue Credit Note
-          </Button>
+          <PendingApiActionButton
+            label="Issue Credit Note"
+            dialogTitle="Issue Credit Note"
+            description="Credit note issuance and GST reversals must be processed by the backend."
+            endpointContract="POST /api/v1/billing/credit-notes"
+          />
         }
       />
 

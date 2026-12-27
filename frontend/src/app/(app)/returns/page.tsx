@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -26,10 +25,12 @@ export default function ReturnsPage() {
         description="Process customer RMA requests, quality inspection, and stock disposition."
         breadcrumbs={[{ label: "Operations" }, { label: "Returns" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            Create Return
-          </Button>
+          <PendingApiActionButton
+            label="Create Return"
+            dialogTitle="Create Return (RMA)"
+            description="Returns and restock dispositions update the stock ledger via the backend API."
+            endpointContract="POST /api/v1/returns"
+          />
         }
       />
 

@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -27,10 +26,12 @@ export default function SupplierBillsPage() {
         description="Track vendor invoices, payment due dates, and payable balances."
         breadcrumbs={[{ label: "Purchasing" }, { label: "Supplier Bills" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            Record Bill
-          </Button>
+          <PendingApiActionButton
+            label="Record Bill"
+            dialogTitle="Record Supplier Bill"
+            description="Vendor bill creation and accounts payable reconciliation require the backend API."
+            endpointContract="POST /api/v1/purchasing/supplier-bills"
+          />
         }
       />
 

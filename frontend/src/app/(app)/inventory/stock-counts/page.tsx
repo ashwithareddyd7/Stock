@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -22,10 +21,12 @@ export default function StockCountsPage() {
         description="Schedule cycle counts, track physical progress, and review inventory variances."
         breadcrumbs={[{ label: "Inventory" }, { label: "Stock Counts" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            Schedule Count
-          </Button>
+          <PendingApiActionButton
+            label="Schedule Count"
+            dialogTitle="Schedule Stock Count"
+            description="Creating physical/cycle count sessions requires the backend inventory API."
+            endpointContract="POST /api/v1/inventory/stock-counts"
+          />
         }
       />
 

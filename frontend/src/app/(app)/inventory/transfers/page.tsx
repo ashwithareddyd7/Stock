@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -22,10 +21,12 @@ export default function TransfersPage() {
         description="Move inventory safely between warehouses with in-transit tracking."
         breadcrumbs={[{ label: "Inventory" }, { label: "Transfers" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            New Transfer
-          </Button>
+          <PendingApiActionButton
+            label="New Transfer"
+            dialogTitle="Create Stock Transfer"
+            description="Inter-warehouse transfers create ledger movements and require backend processing."
+            endpointContract="POST /api/v1/inventory/transfers"
+          />
         }
       />
 

@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -59,10 +58,12 @@ export default function SuppliersPage() {
         description="Maintain vendor contacts, GST details, and average replenishment lead times."
         breadcrumbs={[{ label: "Setup" }, { label: "Suppliers" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            Add Supplier
-          </Button>
+          <PendingApiActionButton
+            label="Add Supplier"
+            dialogTitle="Add Supplier"
+            description="Supplier onboarding and GSTIN validation will connect to the backend API."
+            endpointContract="POST /api/v1/suppliers"
+          />
         }
       />
 

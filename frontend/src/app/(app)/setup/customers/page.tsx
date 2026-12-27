@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -56,10 +55,12 @@ export default function CustomersPage() {
         description="Manage B2B buyers, billing addresses, GSTIN records, and credit limits."
         breadcrumbs={[{ label: "Setup" }, { label: "Customers" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            Add Customer
-          </Button>
+          <PendingApiActionButton
+            label="Add Customer"
+            dialogTitle="Add Customer"
+            description="Customer records and credit limits will be persisted via the backend API."
+            endpointContract="POST /api/v1/customers"
+          />
         }
       />
 

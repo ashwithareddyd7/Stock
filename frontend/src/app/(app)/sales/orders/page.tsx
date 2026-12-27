@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -22,10 +21,12 @@ export default function SalesOrdersPage() {
         description="Track customer orders from confirmation through picking, dispatch, and delivery."
         breadcrumbs={[{ label: "Sales" }, { label: "Orders" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            Create Order
-          </Button>
+          <PendingApiActionButton
+            label="Create Order"
+            dialogTitle="Create Sales Order"
+            description="Sales order creation reserves stock and requires the backend orders API."
+            endpointContract="POST /api/v1/sales/orders"
+          />
         }
       />
 

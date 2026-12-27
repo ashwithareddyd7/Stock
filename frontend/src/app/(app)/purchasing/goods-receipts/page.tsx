@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -27,10 +26,12 @@ export default function GoodsReceiptsPage() {
         description="Verify and record incoming shipments against open purchase orders."
         breadcrumbs={[{ label: "Purchasing" }, { label: "Goods Receipts" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            Record GRN
-          </Button>
+          <PendingApiActionButton
+            label="Record GRN"
+            dialogTitle="Record Goods Receipt Note"
+            description="Posting a GRN updates the immutable inventory ledger and must be handled server-side."
+            endpointContract="POST /api/v1/purchasing/goods-receipts"
+          />
         }
       />
 

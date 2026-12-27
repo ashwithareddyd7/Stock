@@ -1,7 +1,7 @@
-import { Plus, Workflow } from "lucide-react";
+import { Workflow } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const RULES = [
@@ -18,10 +18,12 @@ export default function AutomationPage() {
         description="Configure alert rules and workflow triggers. Background execution is managed by the backend service."
         breadcrumbs={[{ label: "Operations" }, { label: "Automation" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            New Rule
-          </Button>
+          <PendingApiActionButton
+            label="New Rule"
+            dialogTitle="Create Automation Rule"
+            description="Automation triggers and background job scheduling are owned by the backend."
+            endpointContract="POST /api/v1/automation/rules"
+          />
         }
       />
 

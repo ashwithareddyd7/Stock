@@ -1,7 +1,6 @@
-import { Download } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -22,10 +21,22 @@ export default function StockLedgerPage() {
         description="Immutable movement audit trail across receipts, dispatches, transfers, and adjustments."
         breadcrumbs={[{ label: "Inventory" }, { label: "Stock Ledger" }]}
         actions={
-          <Button variant="outline">
-            <Download className="h-4 w-4" />
-            Export CSV
-          </Button>
+          <ExportCsvButton
+            label="Export CSV"
+            filename="stock-ledger-preview.csv"
+            headers={["Reference", "Timestamp", "SKU", "Product", "Warehouse", "Type", "Change", "Balance", "Actor"]}
+            rows={MOCK_STOCK_LEDGER.map((e) => [
+              e.reference,
+              e.timestamp,
+              e.sku,
+              e.productName,
+              e.warehouseName,
+              e.type,
+              e.quantityChange,
+              e.balanceAfter,
+              e.actor,
+            ])}
+          />
         }
       />
 

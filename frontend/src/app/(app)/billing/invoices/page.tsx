@@ -1,7 +1,7 @@
-import { Download, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
+import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -28,14 +28,27 @@ export default function InvoicesPage() {
         breadcrumbs={[{ label: "Billing" }, { label: "GST Invoices" }]}
         actions={
           <>
-            <Button variant="outline">
-              <Download className="h-4 w-4" />
-              Export GSTR
-            </Button>
-            <Button>
-              <Plus className="h-4 w-4" />
-              New Invoice
-            </Button>
+            <ExportCsvButton
+              label="Export GSTR"
+              filename="gst-invoices-preview.csv"
+              headers={["Invoice No.", "Customer", "GSTIN", "Taxable", "GST", "Total", "Due Date", "Status"]}
+              rows={INVOICES.map((inv) => [
+                inv.invoiceNo,
+                inv.customer,
+                inv.gstin,
+                inv.taxable,
+                inv.gst,
+                inv.total,
+                inv.dueDate,
+                inv.status,
+              ])}
+            />
+            <PendingApiActionButton
+              label="New Invoice"
+              dialogTitle="Generate GST Invoice"
+              description="Server-side GST calculation and invoice numbering must run on the backend."
+              endpointContract="POST /api/v1/billing/invoices"
+            />
           </>
         }
       />

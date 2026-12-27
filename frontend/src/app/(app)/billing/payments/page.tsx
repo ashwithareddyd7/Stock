@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -27,10 +26,12 @@ export default function PaymentsPage() {
         description="Track received customer payments and reconciliation statuses."
         breadcrumbs={[{ label: "Billing" }, { label: "Payments" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            Record Payment
-          </Button>
+          <PendingApiActionButton
+            label="Record Payment"
+            dialogTitle="Record Customer Payment"
+            description="Payment reconciliation and gateway webhooks are owned by the backend."
+            endpointContract="POST /api/v1/billing/payments"
+          />
         }
       />
 

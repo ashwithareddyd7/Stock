@@ -27,6 +27,7 @@ type ForgotFormValues = z.infer<typeof forgotSchema>;
 
 export default function ForgotPasswordPage() {
   const [message, setMessage] = React.useState<string | null>(null);
+  const [serverError, setServerError] = React.useState<string | null>(null);
 
   const {
     register,
@@ -37,8 +38,18 @@ export default function ForgotPasswordPage() {
   });
 
   const onSubmit = async (values: ForgotFormValues) => {
-    const response = await authService.forgotPassword(values);
-    setMessage(response.data.message);
+    setServerError(null);
+    setMessage(null);
+    try {
+      const response = await authService.forgotPassword(values);
+      setMessage(response.data.message);
+    } catch (error) {
+      setServerError(
+        error instanceof Error
+          ? error.message
+          : "Unable to send reset link. Please try again."
+      );
+    }
   };
 
   return (
@@ -57,6 +68,14 @@ export default function ForgotPasswordPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            {serverError ? (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+              >
+                {serverError}
+              </p>
+            ) : null}
             <FormField label="Work email" htmlFor="email" required error={errors.email?.message}>
               <Input
                 id="email"

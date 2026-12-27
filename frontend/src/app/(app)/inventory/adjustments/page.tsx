@@ -1,7 +1,6 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import {
   Table,
@@ -22,10 +21,12 @@ export default function AdjustmentsPage() {
         description="Log damage, shrinkage, found stock, and audit correction approvals."
         breadcrumbs={[{ label: "Inventory" }, { label: "Adjustments" }]}
         actions={
-          <Button>
-            <Plus className="h-4 w-4" />
-            New Adjustment
-          </Button>
+          <PendingApiActionButton
+            label="New Adjustment"
+            dialogTitle="Submit Stock Adjustment"
+            description="Adjustment approvals mutate the stock ledger and require backend transaction logic."
+            endpointContract="POST /api/v1/inventory/adjustments"
+          />
         }
       />
 

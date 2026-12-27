@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,8 +27,11 @@ const inviteSchema = z.object({
 
 type InviteFormValues = z.infer<typeof inviteSchema>;
 
-export default function AcceptInvitePage() {
+function AcceptInviteForm() {
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token") ?? "";
   const [message, setMessage] = React.useState<string | null>(null);
+  const [serverError, setServerError] = React.useState<string | null>(null);
 
   const {
     register,
@@ -38,12 +42,22 @@ export default function AcceptInvitePage() {
   });
 
   const onSubmit = async (values: InviteFormValues) => {
-    const response = await authService.acceptInvite({
-      token: "pending-invite-token",
-      fullName: values.fullName,
-      password: values.password,
-    });
-    setMessage(response.data.message);
+    setServerError(null);
+    setMessage(null);
+    try {
+      const response = await authService.acceptInvite({
+        token: token || "missing-invite-token",
+        fullName: values.fullName,
+        password: values.password,
+      });
+      setMessage(response.data.message);
+    } catch (error) {
+      setServerError(
+        error instanceof Error
+          ? error.message
+          : "Unable to accept invitation. Please verify your invite link."
+      );
+    }
   };
 
   return (
@@ -55,6 +69,15 @@ export default function AcceptInvitePage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {!token ? (
+          <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              No invitation token detected (<code className="font-mono">?token=...</code>). Form preview remains active for testing.
+            </span>
+          </div>
+        ) : null}
+
         {message ? (
           <div className="space-y-4">
             <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
@@ -67,6 +90,14 @@ export default function AcceptInvitePage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            {serverError ? (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+              >
+                {serverError}
+              </p>
+            ) : null}
             <FormField label="Full name" htmlFor="fullName" required error={errors.fullName?.message}>
               <Input
                 id="fullName"
@@ -86,6 +117,7 @@ export default function AcceptInvitePage() {
                 id="password"
                 type="password"
                 placeholder="Create a password"
+                autoComplete="new-password"
                 error={errors.password?.message}
                 {...register("password")}
               />
@@ -103,5 +135,21 @@ export default function AcceptInvitePage() {
         </Link>
       </CardFooter>
     </Card>
+  );
+}
+
+export default function AcceptInvitePage() {
+  return (
+    <React.Suspense
+      fallback={
+        <Card>
+          <CardContent className="p-6 text-center text-sm text-slate-500">
+            Loading invitation form...
+          </CardContent>
+        </Card>
+      }
+    >
+      <AcceptInviteForm />
+    </React.Suspense>
   );
 }
