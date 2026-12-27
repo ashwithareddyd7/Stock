@@ -1,0 +1,6 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="StockLedger Pro logo">
+  <rect width="36" height="36" rx="8" fill="#1E3A5F"/>
+  <path d="M18 8L27 13V23L18 28L9 23V13L18 8Z" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M9 13L18 18L27 13" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M18 18V28" stroke="#60A5FA" stroke-width="2" stroke-linecap="round"/>
+</svg>
