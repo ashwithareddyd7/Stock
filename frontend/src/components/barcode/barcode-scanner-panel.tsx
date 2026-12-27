@@ -1,32 +1,56 @@
 "use client";
 
 import * as React from "react";
-import { Camera, CheckCircle2, Keyboard, Package, Search } from "lucide-react";
+import { AlertCircle, Camera, CheckCircle2, Keyboard, Loader2, Package, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { MOCK_PRODUCTS } from "@/mock-data/products";
+import { productsService } from "@/services/products.service";
 import { formatCurrency } from "@/lib/formatters";
 import type { Product } from "@/types/product";
+
+const SAMPLE_SKUS = [
+  { sku: "EL-THM-401", barcode: "8904123401001" },
+  { sku: "PK-BOX-1812", barcode: "8904123402014" },
+  { sku: "EL-SCN-210", barcode: "8904123403028" },
+];
 
 export function BarcodeScannerPanel() {
   const [code, setCode] = React.useState("");
   const [matchedProduct, setMatchedProduct] = React.useState<Product | null>(null);
   const [notFound, setNotFound] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+
+  const runLookup = async (rawCode: string) => {
+    const query = rawCode.trim();
+    if (!query) return;
+
+    setLoading(true);
+    setErrorMessage(null);
+    setNotFound(false);
+    try {
+      const response = await productsService.lookupByCode(query);
+      if (response.data) {
+        setMatchedProduct(response.data);
+      } else {
+        setMatchedProduct(null);
+        setNotFound(true);
+      }
+    } catch (err) {
+      setMatchedProduct(null);
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to look up barcode."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLookup = (e: React.FormEvent) => {
     e.preventDefault();
-    const query = code.trim().toLowerCase();
-    if (!query) return;
-
-    const match = MOCK_PRODUCTS.find(
-      (item) =>
-        item.barcode.toLowerCase() === query || item.sku.toLowerCase() === query
-    );
-
-    setMatchedProduct(match ?? null);
-    setNotFound(!match);
+    void runLookup(code);
   };
 
   return (
@@ -50,21 +74,20 @@ export function BarcodeScannerPanel() {
               aria-label="Barcode or SKU"
               autoComplete="off"
             />
-            <Button type="submit">
-              <Search className="h-4 w-4" />
+            <Button type="submit" disabled={loading}>
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
               Lookup
             </Button>
           </form>
 
           <div className="flex flex-wrap gap-2">
-            {MOCK_PRODUCTS.slice(0, 3).map((item) => (
+            {SAMPLE_SKUS.map((item) => (
               <button
-                key={item.id}
+                key={item.sku}
                 type="button"
                 onClick={() => {
                   setCode(item.barcode);
-                  setMatchedProduct(item);
-                  setNotFound(false);
+                  void runLookup(item.barcode);
                 }}
                 className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
               >
@@ -92,11 +115,16 @@ export function BarcodeScannerPanel() {
             Scanned Item Details
           </CardTitle>
           <CardDescription>
-            Live preview using mock catalog data until backend API is connected
+            Calls <code className="font-mono">productsService.lookupByCode()</code>
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {matchedProduct ? (
+          {errorMessage ? (
+            <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50/70 p-4 text-xs text-red-700">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+          ) : matchedProduct ? (
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
                 <div className="flex items-start gap-2.5">

@@ -11,12 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate } from "@/lib/formatters";
-
-const RECEIPTS = [
-  { id: "grn-1", grnNo: "GRN-2026-0418", poNo: "PO-2026-0308", supplier: "Bharat Packaging Industries", warehouse: "Bengaluru Hub", receivedQty: 450, date: "2026-12-27", status: "posted" },
-  { id: "grn-2", grnNo: "GRN-2026-0417", poNo: "PO-2026-0311", supplier: "TechCore Peripherals", warehouse: "Mumbai Central", receivedQty: 24, date: "2026-12-26", status: "partial" },
-  { id: "grn-3", grnNo: "GRN-2026-0416", poNo: "PO-2026-0309", supplier: "Precision Fasteners Co.", warehouse: "Pune Depot", receivedQty: 120, date: "2026-12-24", status: "posted" },
-];
+import { MOCK_GOODS_RECEIPTS } from "@/mock-data/purchasing";
 
 export default function GoodsReceiptsPage() {
   return (
@@ -49,7 +44,7 @@ export default function GoodsReceiptsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {RECEIPTS.map((r) => (
+            {MOCK_GOODS_RECEIPTS.map((r) => (
               <TableRow key={r.id}>
                 <TableCell className="font-medium text-slate-900">{r.grnNo}</TableCell>
                 <TableCell className="font-mono text-xs text-slate-600">{r.poNo}</TableCell>

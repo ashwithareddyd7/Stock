@@ -2,12 +2,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
-const FLAGS = [
-  { key: "barcode_camera_scan", description: "Enable mobile camera barcode scanner adapter", rollout: "Beta (25%)", enabled: true },
-  { key: "automated_po_drafts", description: "Auto-create draft POs on stockout triggers", rollout: "Internal only", enabled: false },
-  { key: "gst_export_v2", description: "Enhanced GSTR export format", rollout: "100%", enabled: true },
-];
+import { MOCK_ADMIN_FEATURE_FLAGS } from "@/mock-data/admin";
 
 export default function AdminFeatureFlagsPage() {
   return (
@@ -28,7 +23,7 @@ export default function AdminFeatureFlagsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {FLAGS.map((flag) => (
+            {MOCK_ADMIN_FEATURE_FLAGS.map((flag) => (
               <TableRow key={flag.key}>
                 <TableCell className="font-mono text-xs font-medium text-slate-900">{flag.key}</TableCell>
                 <TableCell className="text-slate-600">{flag.description}</TableCell>

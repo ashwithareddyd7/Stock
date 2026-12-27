@@ -2,12 +2,7 @@ import { Check } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-
-const PLANS = [
-  { name: "Starter", price: "₹1,999/mo", desc: "For small single-store teams", features: ["Up to 2 warehouses", "1,000 SKUs", "Basic GST invoicing"] },
-  { name: "Growth", price: "₹5,999/mo", desc: "For scaling distributors", features: ["Up to 10 warehouses", "25,000 SKUs", "Barcode scanner & ledger"], popular: true },
-  { name: "Enterprise", price: "Custom", desc: "For multi-region operations", features: ["Unlimited warehouses", "Custom API limits", "Dedicated onboarding"] },
-];
+import { MOCK_ADMIN_PLANS } from "@/mock-data/admin";
 
 export default function AdminPlansPage() {
   return (
@@ -18,7 +13,7 @@ export default function AdminPlansPage() {
         breadcrumbs={[{ label: "Admin" }, { label: "Plans" }]}
       />
       <div className="grid gap-4 md:grid-cols-3">
-        {PLANS.map((plan) => (
+        {MOCK_ADMIN_PLANS.map((plan) => (
           <Card key={plan.name}>
             <CardHeader className="flex flex-row items-start justify-between space-y-0">
               <div>

@@ -11,12 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-
-const BILLS = [
-  { id: "bill-1", billNo: "BILL-2026-0192", supplier: "Bharat Packaging Industries", amount: 194000, dueDate: "2027-01-15", status: "unpaid" },
-  { id: "bill-2", billNo: "BILL-2026-0191", supplier: "TechCore Peripherals", amount: 148500, dueDate: "2027-01-05", status: "partial" },
-  { id: "bill-3", billNo: "BILL-2026-0190", supplier: "Precision Fasteners Co.", amount: 78400, dueDate: "2026-12-20", status: "paid" },
-];
+import { MOCK_SUPPLIER_BILLS } from "@/mock-data/purchasing";
 
 export default function SupplierBillsPage() {
   return (
@@ -47,7 +42,7 @@ export default function SupplierBillsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {BILLS.map((b) => (
+            {MOCK_SUPPLIER_BILLS.map((b) => (
               <TableRow key={b.id}>
                 <TableCell className="font-medium text-slate-900">{b.billNo}</TableCell>
                 <TableCell>{b.supplier}</TableCell>

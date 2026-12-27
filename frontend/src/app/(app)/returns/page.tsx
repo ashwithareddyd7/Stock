@@ -11,11 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate } from "@/lib/formatters";
-
-const RETURNS = [
-  { id: "ret-1", rmaNo: "RET-2026-0019", orderNo: "SO-2026-1071", customer: "Skyline Logistics India", items: "2 × Wireless 2D Barcode Scanner", disposition: "Restocked", date: "2026-12-25", status: "completed" },
-  { id: "ret-2", rmaNo: "RET-2026-0020", orderNo: "SO-2026-1084", customer: "Deccan Retail Networks", items: "4 × Corrugated Shipping Box", disposition: "Inspection pending", date: "2026-12-27", status: "in_review" },
-];
+import { MOCK_RETURNS } from "@/mock-data/operations";
 
 export default function ReturnsPage() {
   return (
@@ -48,7 +44,7 @@ export default function ReturnsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {RETURNS.map((r) => (
+            {MOCK_RETURNS.map((r) => (
               <TableRow key={r.id}>
                 <TableCell className="font-medium text-slate-900">{r.rmaNo}</TableCell>
                 <TableCell className="font-mono text-xs text-slate-600">{r.orderNo}</TableCell>

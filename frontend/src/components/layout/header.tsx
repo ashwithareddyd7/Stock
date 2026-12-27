@@ -25,34 +25,36 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/components/ui/toast";
+import { authService } from "@/services/auth.service";
+import { operationsService } from "@/services/operations.service";
 import { getInitials } from "@/lib/utils";
+import type { NotificationItem } from "@/types/operations";
 
 export interface HeaderProps {
   onOpenMobileMenu: () => void;
 }
 
-const DEMO_NOTIFICATIONS = [
-  {
-    id: "notif-1",
-    title: "Low stock: USB-C Thermal Label Printer",
-    description: "6 units available (reorder level: 15)",
-    href: "/setup/products?search=EL-THM-401",
-    type: "alert" as const,
-  },
-  {
-    id: "notif-2",
-    title: "GRN-2026-0418 posted",
-    description: "450 rolls received at Bengaluru Hub",
-    href: "/purchasing/goods-receipts",
-    type: "info" as const,
-  },
-];
-
 export function Header({ onOpenMobileMenu }: HeaderProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [notifications, setNotifications] = React.useState<NotificationItem[]>([]);
   const userName = "Aarav Sharma";
+
+  React.useEffect(() => {
+    let cancelled = false;
+    void operationsService
+      .listNotifications()
+      .then((res) => {
+        if (!cancelled) setNotifications(res.data);
+      })
+      .catch(() => {
+        if (!cancelled) setNotifications([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,27 +114,33 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80">
             <DropdownMenuLabel className="flex items-center justify-between">
-              <span>Notifications (Mock)</span>
+              <span>Notifications</span>
               <span className="text-[11px] font-normal text-slate-400">
-                {DEMO_NOTIFICATIONS.length} unread
+                {notifications.length} unread
               </span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {DEMO_NOTIFICATIONS.map((notif) => (
-              <DropdownMenuItem key={notif.id} asChild className="items-start py-2.5">
-                <Link href={notif.href}>
-                  {notif.type === "alert" ? (
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                  ) : (
-                    <PackageCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-slate-900">{notif.title}</p>
-                    <p className="mt-0.5 text-[11px] text-slate-500">{notif.description}</p>
-                  </div>
-                </Link>
-              </DropdownMenuItem>
-            ))}
+            {notifications.length === 0 ? (
+              <div className="px-3 py-4 text-center text-xs text-slate-500">
+                No notifications available.
+              </div>
+            ) : (
+              notifications.map((notif) => (
+                <DropdownMenuItem key={notif.id} asChild className="items-start py-2.5">
+                  <Link href={notif.href}>
+                    {notif.type === "alert" ? (
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    ) : (
+                      <PackageCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-slate-900">{notif.title}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">{notif.description}</p>
+                    </div>
+                  </Link>
+                </DropdownMenuItem>
+              ))
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -176,13 +184,24 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              onClick={() => {
-                toast({
-                  title: "Signed out (preview mode)",
-                  description: "Connect backend auth session logout to clear cookies.",
-                  variant: "info",
-                });
-                router.push("/login");
+              onClick={async () => {
+                try {
+                  await authService.logout();
+                  toast({
+                    title: "Signed out",
+                    description: "Session ended.",
+                    variant: "info",
+                  });
+                } catch (err) {
+                  toast({
+                    title: "Sign out failed",
+                    description:
+                      err instanceof Error ? err.message : "Could not reach backend logout endpoint.",
+                    variant: "error",
+                  });
+                } finally {
+                  router.push("/login");
+                }
               }}
               className="text-red-600 focus:text-red-700"
             >

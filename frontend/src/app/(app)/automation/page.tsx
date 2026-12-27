@@ -3,12 +3,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { PendingApiActionButton } from "@/components/ui/api-action-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-
-const RULES = [
-  { id: "aut-1", name: "Low Stock Email Alert", trigger: "Available stock ≤ reorder level", action: "Notify warehouse manager", status: "enabled" },
-  { id: "aut-2", name: "Auto-Draft Purchase Order", trigger: "SKU out of stock for 24h", action: "Create draft PO for preferred supplier", status: "paused" },
-  { id: "aut-3", name: "Overdue Invoice Reminder", trigger: "Invoice unpaid 3 days past due", action: "Queue reminder notification", status: "enabled" },
-];
+import { MOCK_AUTOMATION_RULES } from "@/mock-data/operations";
 
 export default function AutomationPage() {
   return (
@@ -28,7 +23,7 @@ export default function AutomationPage() {
       />
 
       <div className="grid gap-4 md:grid-cols-3">
-        {RULES.map((rule) => (
+        {MOCK_AUTOMATION_RULES.map((rule) => (
           <Card key={rule.id}>
             <CardHeader className="flex flex-row items-start justify-between space-y-0">
               <div className="flex items-start gap-2.5">

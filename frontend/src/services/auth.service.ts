@@ -8,6 +8,7 @@ import type {
   LoginRequest,
   RegisterRequest,
   ResetPasswordRequest,
+  UserProfile,
 } from "@/types/auth";
 import type { ApiResponse } from "@/types/common";
 
@@ -52,6 +53,33 @@ export const authService = {
     }
 
     return apiClient.post<ApiResponse<{ message: string }>>("/auth/register", payload);
+  },
+
+  async logout(): Promise<void> {
+    if (USE_MOCK_DATA) {
+      await sleep(150);
+      return;
+    }
+
+    await apiClient.post<void>("/auth/logout");
+  },
+
+  async getMe(): Promise<ApiResponse<UserProfile>> {
+    if (USE_MOCK_DATA) {
+      return {
+        success: true,
+        data: {
+          id: "usr-demo-1",
+          fullName: "Aarav Sharma",
+          email: "aarav@meridiansupply.in",
+          role: "owner",
+          organizationId: "org-1",
+          organizationName: "Meridian Supply Co.",
+        },
+      };
+    }
+
+    return apiClient.get<ApiResponse<UserProfile>>("/auth/me");
   },
 
   async forgotPassword(payload: ForgotPasswordRequest): Promise<ApiResponse<{ message: string }>> {

@@ -2,12 +2,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
-const ORGS = [
-  { id: "org-1", name: "Meridian Supply Co.", plan: "Growth", seats: 18, warehouses: 4, status: "active" },
-  { id: "org-2", name: "Apex Distribution Ltd.", plan: "Enterprise", seats: 42, warehouses: 9, status: "active" },
-  { id: "org-3", name: "Northstar Retail Hub", plan: "Starter", seats: 6, warehouses: 2, status: "trial" },
-];
+import { MOCK_ADMIN_ORGANIZATIONS } from "@/mock-data/admin";
 
 export default function AdminOrganizationsPage() {
   return (
@@ -29,7 +24,7 @@ export default function AdminOrganizationsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {ORGS.map((org) => (
+            {MOCK_ADMIN_ORGANIZATIONS.map((org) => (
               <TableRow key={org.id}>
                 <TableCell className="font-medium text-slate-900">{org.name}</TableCell>
                 <TableCell>{org.plan}</TableCell>

@@ -11,11 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-
-const CREDIT_NOTES = [
-  { id: "cn-1", noteNo: "CN-2026-0048", invoiceNo: "INV-2026-0854", customer: "Deccan Retail Networks", reason: "Returned damaged units", amount: 8400, date: "2026-12-22", status: "applied" },
-  { id: "cn-2", noteNo: "CN-2026-0049", invoiceNo: "INV-2026-0861", customer: "Kaveri Distributors", reason: "Billing discount adjustment", amount: 4200, date: "2026-12-26", status: "open" },
-];
+import { MOCK_CREDIT_NOTES } from "@/mock-data/billing";
 
 export default function CreditNotesPage() {
   return (
@@ -48,7 +44,7 @@ export default function CreditNotesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {CREDIT_NOTES.map((cn) => (
+            {MOCK_CREDIT_NOTES.map((cn) => (
               <TableRow key={cn.id}>
                 <TableCell className="font-medium text-slate-900">{cn.noteNo}</TableCell>
                 <TableCell className="font-mono text-xs text-slate-600">{cn.invoiceNo}</TableCell>

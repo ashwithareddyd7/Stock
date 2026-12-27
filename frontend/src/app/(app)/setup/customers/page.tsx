@@ -11,41 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/formatters";
-
-const CUSTOMERS = [
-  {
-    id: "cus-1",
-    name: "Deccan Retail Networks",
-    city: "Bengaluru",
-    gstin: "29AAACD1122E1Z4",
-    creditLimit: 500000,
-    status: "active",
-  },
-  {
-    id: "cus-2",
-    name: "Zenith Mart Pvt. Ltd.",
-    city: "Mumbai",
-    gstin: "27AAACZ3344G1Z9",
-    creditLimit: 750000,
-    status: "active",
-  },
-  {
-    id: "cus-3",
-    name: "Kaveri Distributors",
-    city: "Pune",
-    gstin: "27AAACK5566H1Z3",
-    creditLimit: 300000,
-    status: "active",
-  },
-  {
-    id: "cus-4",
-    name: "Skyline Logistics India",
-    city: "Gurugram",
-    gstin: "06AAACS7788J1Z6",
-    creditLimit: 900000,
-    status: "hold",
-  },
-];
+import { MOCK_CUSTOMERS } from "@/mock-data/contacts";
 
 export default function CustomersPage() {
   return (
@@ -76,7 +42,7 @@ export default function CustomersPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {CUSTOMERS.map((c) => (
+            {MOCK_CUSTOMERS.map((c) => (
               <TableRow key={c.id}>
                 <TableCell className="font-medium text-slate-900">{c.name}</TableCell>
                 <TableCell>{c.city}</TableCell>

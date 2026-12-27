@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, SearchX } from "lucide-react";
+import { AlertCircle, Loader2, Plus, RotateCcw, SearchX } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FormField } from "@/components/forms/form-field";
 import { DataTableContainer, TableToolbar } from "@/components/tables/data-table-shell";
 import { Pagination } from "@/components/ui/pagination";
@@ -33,10 +34,11 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useDebounce } from "@/hooks/use-debounce";
+import { USE_MOCK_DATA } from "@/lib/constants";
 import { formatCurrency } from "@/lib/formatters";
-import { MOCK_PRODUCTS } from "@/mock-data/products";
+import { productsService } from "@/services/products.service";
 import { cn } from "@/lib/utils";
-import type { ProductStatus } from "@/types/product";
+import type { Product, ProductStatus } from "@/types/product";
 
 const addProductSchema = z.object({
   sku: z.string().trim().min(2, "SKU is required"),
@@ -64,6 +66,15 @@ function ProductsContent() {
   const [statusFilter, setStatusFilter] = React.useState<"all" | ProductStatus>("all");
   const [page, setPage] = React.useState(1);
   const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [createError, setCreateError] = React.useState<string | null>(null);
+
+  const [products, setProducts] = React.useState<Product[]>([]);
+  const [totalItems, setTotalItems] = React.useState(0);
+  const [totalPages, setTotalPages] = React.useState(1);
+  const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = React.useState(0);
+
   const debouncedSearch = useDebounce(search, 200);
   const pageSize = 6;
 
@@ -72,11 +83,49 @@ function ProductsContent() {
     setPage(1);
   }, [urlSearch]);
 
+  React.useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const res = await productsService.list({
+          page,
+          pageSize,
+          search: debouncedSearch || undefined,
+          status: statusFilter === "all" ? undefined : statusFilter,
+        });
+        if (!cancelled) {
+          setProducts(res.data.items);
+          setTotalItems(res.data.meta.totalItems);
+          setTotalPages(res.data.meta.totalPages);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setProducts([]);
+          setTotalItems(0);
+          setTotalPages(1);
+          setLoadError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load products from the API."
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [page, debouncedSearch, statusFilter, refreshTick]);
+
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<AddProductValues>({
     resolver: zodResolver(addProductSchema),
     defaultValues: {
@@ -89,45 +138,63 @@ function ProductsContent() {
     },
   });
 
-  const filtered = React.useMemo(() => {
-    const q = debouncedSearch.trim().toLowerCase();
-    return MOCK_PRODUCTS.filter((p) => {
-      const matchesStatus = statusFilter === "all" || p.status === statusFilter;
-      const matchesSearch =
-        !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        p.barcode.includes(q) ||
-        p.category.toLowerCase().includes(q);
-      return matchesStatus && matchesSearch;
-    });
-  }, [debouncedSearch, statusFilter]);
+  const onCreateProduct = async (values: AddProductValues) => {
+    setCreateError(null);
+    if (USE_MOCK_DATA) {
+      setDialogOpen(false);
+      reset();
+      toast({
+        title: `Validated ${values.sku} (mock mode)`,
+        description:
+          "Set NEXT_PUBLIC_USE_MOCK_DATA=false to submit POST /api/v1/products.",
+        variant: "info",
+      });
+      return;
+    }
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
-
-  const onCreateProduct = (values: AddProductValues) => {
-    setDialogOpen(false);
-    reset();
-    toast({
-      title: `Validated ${values.sku} (mock mode)`,
-      description: "Connect POST /api/v1/products to persist new SKUs.",
-      variant: "info",
-    });
+    try {
+      await productsService.create({
+        sku: values.sku,
+        barcode: values.barcode || undefined,
+        name: values.name,
+        categoryId: "default",
+        unit: "pcs",
+        costPrice: values.sellingPrice,
+        sellingPrice: values.sellingPrice,
+        gstRate: values.gstRate,
+        reorderLevel: values.reorderLevel,
+      });
+      setDialogOpen(false);
+      reset();
+      setRefreshTick((t) => t + 1);
+      toast({
+        title: "Product created",
+        description: `${values.sku} was added and the catalog has been refreshed.`,
+        variant: "success",
+      });
+    } catch (err) {
+      setCreateError(
+        err instanceof Error ? err.message : "Failed to create product."
+      );
+    }
   };
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Products"
-        description="Catalog SKUs, barcodes, pricing, HSN/GST rates, and reorder thresholds (mock data)."
+        description={
+          USE_MOCK_DATA
+            ? "Catalog SKUs, barcodes, pricing, HSN/GST rates, and reorder thresholds (mock service mode)."
+            : "Catalog SKUs, barcodes, pricing, HSN/GST rates, and reorder thresholds."
+        }
         breadcrumbs={[{ label: "Setup" }, { label: "Products" }]}
         actions={
           <Dialog
             open={dialogOpen}
             onOpenChange={(open) => {
               setDialogOpen(open);
+              setCreateError(null);
               if (!open) reset();
             }}
           >
@@ -141,10 +208,19 @@ function ProductsContent() {
               <DialogHeader>
                 <DialogTitle>Add New Product</DialogTitle>
                 <DialogDescription>
-                  Validated with React Hook Form + Zod. Ready to connect to <code className="font-mono">POST /api/v1/products</code>.
+                  Validated with React Hook Form + Zod. Calls <code className="font-mono">productsService.create()</code> (<code className="font-mono">POST /api/v1/products</code>) when mock mode is off.
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleSubmit(onCreateProduct)} className="space-y-4" noValidate>
+                {createError ? (
+                  <div
+                    role="alert"
+                    className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                  >
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{createError}</span>
+                  </div>
+                ) : null}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FormField label="SKU" htmlFor="sku" required error={errors.sku?.message}>
                     <Input id="sku" placeholder="EL-PRD-001" error={errors.sku?.message} {...register("sku")} />
@@ -197,7 +273,10 @@ function ProductsContent() {
                   <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit">Validate &amp; Preview</Button>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    {USE_MOCK_DATA ? "Validate & Preview" : "Create Product"}
+                  </Button>
                 </DialogFooter>
               </form>
             </DialogContent>
@@ -237,7 +316,27 @@ function ProductsContent() {
           </div>
         </TableToolbar>
 
-        {paginated.length === 0 ? (
+        {loading ? (
+          <div className="space-y-2 p-4" aria-busy="true" aria-label="Loading products">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : loadError ? (
+          <div className="p-6">
+            <EmptyState
+              icon={<AlertCircle className="h-5 w-5 text-red-600" />}
+              title="Unable to load products"
+              description={loadError}
+              action={
+                <Button variant="outline" size="sm" onClick={() => setRefreshTick((t) => t + 1)}>
+                  <RotateCcw className="h-4 w-4" />
+                  Retry
+                </Button>
+              }
+            />
+          </div>
+        ) : products.length === 0 ? (
           <div className="p-6">
             <EmptyState
               icon={<SearchX className="h-5 w-5" />}
@@ -271,7 +370,7 @@ function ProductsContent() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginated.map((product) => (
+              {products.map((product) => (
                 <TableRow key={product.id}>
                   <TableCell>
                     <p className="font-medium text-slate-900">{product.name}</p>
@@ -309,9 +408,9 @@ function ProductsContent() {
         )}
 
         <Pagination
-          page={safePage}
+          page={Math.min(page, totalPages)}
           totalPages={totalPages}
-          totalItems={filtered.length}
+          totalItems={totalItems}
           pageSize={pageSize}
           onPageChange={setPage}
         />

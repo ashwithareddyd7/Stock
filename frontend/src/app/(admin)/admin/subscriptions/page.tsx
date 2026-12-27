@@ -3,12 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTableContainer } from "@/components/tables/data-table-shell";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-
-const SUBS = [
-  { id: "sub-1", org: "Meridian Supply Co.", plan: "Growth", amount: 5999, renewsAt: "2027-01-15", status: "active" },
-  { id: "sub-2", org: "Apex Distribution Ltd.", plan: "Enterprise", amount: 18999, renewsAt: "2027-01-04", status: "active" },
-  { id: "sub-3", org: "Northstar Retail Hub", plan: "Starter", amount: 1999, renewsAt: "2027-01-02", status: "trialing" },
-];
+import { MOCK_ADMIN_SUBSCRIPTIONS } from "@/mock-data/admin";
 
 export default function AdminSubscriptionsPage() {
   return (
@@ -30,7 +25,7 @@ export default function AdminSubscriptionsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {SUBS.map((s) => (
+            {MOCK_ADMIN_SUBSCRIPTIONS.map((s) => (
               <TableRow key={s.id}>
                 <TableCell className="font-medium text-slate-900">{s.org}</TableCell>
                 <TableCell>{s.plan}</TableCell>

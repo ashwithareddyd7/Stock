@@ -10,45 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-const SUPPLIERS = [
-  {
-    id: "sup-1",
-    name: "Bharat Packaging Industries",
-    contact: "Rajesh Gupta",
-    email: "sales@bharatpack.in",
-    gstin: "27AABCB1234F1Z5",
-    leadTime: "4 days",
-    status: "active",
-  },
-  {
-    id: "sup-2",
-    name: "TechCore Peripherals",
-    contact: "Meera Iyer",
-    email: "orders@techcore.co.in",
-    gstin: "29AACCT5678K1Z2",
-    leadTime: "6 days",
-    status: "active",
-  },
-  {
-    id: "sup-3",
-    name: "SafeShield Workwear LLP",
-    contact: "Amit Desai",
-    email: "supply@safeshield.in",
-    gstin: "24AADFS9012M1Z8",
-    leadTime: "5 days",
-    status: "active",
-  },
-  {
-    id: "sup-4",
-    name: "Precision Fasteners Co.",
-    contact: "Suresh Rao",
-    email: "info@precisionfast.in",
-    gstin: "27AAEFP3456N1Z1",
-    leadTime: "7 days",
-    status: "review",
-  },
-];
+import { MOCK_SUPPLIERS } from "@/mock-data/contacts";
 
 export default function SuppliersPage() {
   return (
@@ -79,7 +41,7 @@ export default function SuppliersPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {SUPPLIERS.map((s) => (
+            {MOCK_SUPPLIERS.map((s) => (
               <TableRow key={s.id}>
                 <TableCell>
                   <p className="font-medium text-slate-900">{s.name}</p>

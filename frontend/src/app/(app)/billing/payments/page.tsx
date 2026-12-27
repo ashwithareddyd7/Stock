@@ -11,12 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-
-const PAYMENTS = [
-  { id: "pay-1", receiptNo: "PAY-2026-0512", invoiceNo: "INV-2026-0872", customer: "Zenith Mart Pvt. Ltd.", method: "NEFT", amount: 88500, date: "2026-12-26", status: "settled" },
-  { id: "pay-2", receiptNo: "PAY-2026-0511", invoiceNo: "INV-2026-0871", customer: "Kaveri Distributors", method: "UPI", amount: 32000, date: "2026-12-25", status: "settled" },
-  { id: "pay-3", receiptNo: "PAY-2026-0510", invoiceNo: "INV-2026-0870", customer: "Metro Mart Wholesale", method: "Bank Transfer", amount: 47900, date: "2026-12-24", status: "pending" },
-];
+import { MOCK_PAYMENTS } from "@/mock-data/billing";
 
 export default function PaymentsPage() {
   return (
@@ -49,7 +44,7 @@ export default function PaymentsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {PAYMENTS.map((p) => (
+            {MOCK_PAYMENTS.map((p) => (
               <TableRow key={p.id}>
                 <TableCell className="font-medium text-slate-900">{p.receiptNo}</TableCell>
                 <TableCell className="font-mono text-xs text-slate-600">{p.invoiceNo}</TableCell>

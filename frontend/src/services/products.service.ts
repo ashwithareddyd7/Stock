@@ -41,11 +41,48 @@ export const productsService = {
     });
   },
 
+  async getById(id: string): Promise<ApiResponse<Product>> {
+    if (USE_MOCK_DATA) {
+      const match = MOCK_PRODUCTS.find((p) => p.id === id) ?? MOCK_PRODUCTS[0];
+      if (!match) throw new Error("Product not found");
+      return { success: true, data: match };
+    }
+    return apiClient.get<ApiResponse<Product>>(`/products/${id}`);
+  },
+
+  async lookupByCode(code: string): Promise<ApiResponse<Product | null>> {
+    if (USE_MOCK_DATA) {
+      const q = code.trim().toLowerCase();
+      const match = MOCK_PRODUCTS.find(
+        (p) => p.barcode.toLowerCase() === q || p.sku.toLowerCase() === q
+      );
+      return { success: true, data: match ?? null };
+    }
+    return apiClient.get<ApiResponse<Product | null>>("/products/lookup", {
+      params: { code },
+    });
+  },
+
   async listLowStock(): Promise<ApiResponse<Product[]>> {
     if (USE_MOCK_DATA) {
       return { success: true, data: MOCK_LOW_STOCK_PRODUCTS };
     }
     return apiClient.get<ApiResponse<Product[]>>("/products/low-stock");
+  },
+
+  async create(payload: CreateProductPayload): Promise<ApiResponse<Product>> {
+    return apiClient.post<ApiResponse<Product>>("/products", payload);
+  },
+
+  async update(
+    id: string,
+    payload: Partial<CreateProductPayload>
+  ): Promise<ApiResponse<Product>> {
+    return apiClient.patch<ApiResponse<Product>>(`/products/${id}`, payload);
+  },
+
+  async remove(id: string): Promise<void> {
+    await apiClient.delete<void>(`/products/${id}`);
   },
 
   async listCategories(): Promise<ApiResponse<ProductCategory[]>> {
@@ -55,7 +92,18 @@ export const productsService = {
     return apiClient.get<ApiResponse<ProductCategory[]>>("/categories");
   },
 
-  async create(payload: CreateProductPayload): Promise<ApiResponse<Product>> {
-    return apiClient.post<ApiResponse<Product>>("/products", payload);
+  async createCategory(payload: Omit<ProductCategory, "id" | "productCount">): Promise<ApiResponse<ProductCategory>> {
+    return apiClient.post<ApiResponse<ProductCategory>>("/categories", payload);
+  },
+
+  async updateCategory(
+    id: string,
+    payload: Partial<Omit<ProductCategory, "id" | "productCount">>
+  ): Promise<ApiResponse<ProductCategory>> {
+    return apiClient.patch<ApiResponse<ProductCategory>>(`/categories/${id}`, payload);
+  },
+
+  async removeCategory(id: string): Promise<void> {
+    await apiClient.delete<void>(`/categories/${id}`);
   },
 };

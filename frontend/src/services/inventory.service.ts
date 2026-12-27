@@ -35,11 +35,28 @@ export const inventoryService = {
     return apiClient.get<ApiResponse<Warehouse[]>>("/warehouses");
   },
 
-  async listLedger(): Promise<ApiResponse<StockLedgerEntry[]>> {
+  async createWarehouse(payload: Omit<Warehouse, "id" | "totalSkus" | "utilizationPercent">): Promise<ApiResponse<Warehouse>> {
+    return apiClient.post<ApiResponse<Warehouse>>("/warehouses", payload);
+  },
+
+  async updateWarehouse(
+    id: string,
+    payload: Partial<Omit<Warehouse, "id" | "totalSkus" | "utilizationPercent">>
+  ): Promise<ApiResponse<Warehouse>> {
+    return apiClient.patch<ApiResponse<Warehouse>>(`/warehouses/${id}`, payload);
+  },
+
+  async removeWarehouse(id: string): Promise<void> {
+    await apiClient.delete<void>(`/warehouses/${id}`);
+  },
+
+  async listLedger(params?: QueryParams): Promise<ApiResponse<StockLedgerEntry[]>> {
     if (USE_MOCK_DATA) {
       return { success: true, data: MOCK_STOCK_LEDGER };
     }
-    return apiClient.get<ApiResponse<StockLedgerEntry[]>>("/inventory/ledger");
+    return apiClient.get<ApiResponse<StockLedgerEntry[]>>("/inventory/ledger", {
+      params: params as Record<string, string | number | undefined>,
+    });
   },
 
   async listTransfers(): Promise<ApiResponse<StockTransfer[]>> {
@@ -49,6 +66,18 @@ export const inventoryService = {
     return apiClient.get<ApiResponse<StockTransfer[]>>("/inventory/transfers");
   },
 
+  async createTransfer(payload: Record<string, unknown>): Promise<ApiResponse<StockTransfer>> {
+    return apiClient.post<ApiResponse<StockTransfer>>("/inventory/transfers", payload);
+  },
+
+  async dispatchTransfer(id: string): Promise<ApiResponse<StockTransfer>> {
+    return apiClient.post<ApiResponse<StockTransfer>>(`/inventory/transfers/${id}/dispatch`);
+  },
+
+  async receiveTransfer(id: string): Promise<ApiResponse<StockTransfer>> {
+    return apiClient.post<ApiResponse<StockTransfer>>(`/inventory/transfers/${id}/receive`);
+  },
+
   async listStockCounts(): Promise<ApiResponse<StockCountSession[]>> {
     if (USE_MOCK_DATA) {
       return { success: true, data: MOCK_STOCK_COUNTS };
@@ -56,10 +85,30 @@ export const inventoryService = {
     return apiClient.get<ApiResponse<StockCountSession[]>>("/inventory/stock-counts");
   },
 
+  async createStockCount(payload: Record<string, unknown>): Promise<ApiResponse<StockCountSession>> {
+    return apiClient.post<ApiResponse<StockCountSession>>("/inventory/stock-counts", payload);
+  },
+
+  async completeStockCount(id: string): Promise<ApiResponse<StockCountSession>> {
+    return apiClient.post<ApiResponse<StockCountSession>>(`/inventory/stock-counts/${id}/complete`);
+  },
+
   async listAdjustments(): Promise<ApiResponse<StockAdjustment[]>> {
     if (USE_MOCK_DATA) {
       return { success: true, data: MOCK_ADJUSTMENTS };
     }
     return apiClient.get<ApiResponse<StockAdjustment[]>>("/inventory/adjustments");
+  },
+
+  async createAdjustment(payload: Record<string, unknown>): Promise<ApiResponse<StockAdjustment>> {
+    return apiClient.post<ApiResponse<StockAdjustment>>("/inventory/adjustments", payload);
+  },
+
+  async approveAdjustment(id: string): Promise<ApiResponse<StockAdjustment>> {
+    return apiClient.post<ApiResponse<StockAdjustment>>(`/inventory/adjustments/${id}/approve`);
+  },
+
+  async rejectAdjustment(id: string, reason?: string): Promise<ApiResponse<StockAdjustment>> {
+    return apiClient.post<ApiResponse<StockAdjustment>>(`/inventory/adjustments/${id}/reject`, { reason });
   },
 };

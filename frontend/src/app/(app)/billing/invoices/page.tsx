@@ -12,12 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-
-const INVOICES = [
-  { id: "inv-1", invoiceNo: "INV-2026-0872", customer: "Zenith Mart Pvt. Ltd.", gstin: "27AAACZ3344G1Z9", taxable: 75000, gst: 13500, total: 88500, dueDate: "2026-12-26", status: "paid" },
-  { id: "inv-2", invoiceNo: "INV-2026-0873", customer: "Deccan Retail Networks", gstin: "29AAACD1122E1Z4", taxable: 120763, gst: 21737, total: 142500, dueDate: "2027-01-10", status: "issued" },
-  { id: "inv-3", invoiceNo: "INV-2026-0869", customer: "Skyline Logistics India", gstin: "06AAACS7788J1Z6", taxable: 182881, gst: 32919, total: 215800, dueDate: "2026-12-18", status: "overdue" },
-];
+import { MOCK_INVOICES } from "@/mock-data/billing";
 
 export default function InvoicesPage() {
   return (
@@ -32,7 +27,7 @@ export default function InvoicesPage() {
               label="Export GSTR"
               filename="gst-invoices-preview.csv"
               headers={["Invoice No.", "Customer", "GSTIN", "Taxable", "GST", "Total", "Due Date", "Status"]}
-              rows={INVOICES.map((inv) => [
+              rows={MOCK_INVOICES.map((inv) => [
                 inv.invoiceNo,
                 inv.customer,
                 inv.gstin,
@@ -68,7 +63,7 @@ export default function InvoicesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {INVOICES.map((inv) => (
+            {MOCK_INVOICES.map((inv) => (
               <TableRow key={inv.id}>
                 <TableCell className="font-medium text-slate-900">{inv.invoiceNo}</TableCell>
                 <TableCell>{inv.customer}</TableCell>
