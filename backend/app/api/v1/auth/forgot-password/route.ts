@@ -42,15 +42,19 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      const resetUrl = `http://localhost:3000/reset-password?token=${token}`;
+      const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:3001").replace(/\/$/, "");
+      const resetUrl = `${frontendUrl}/reset-password?token=${token}`;
 
       await sendPasswordResetEmail(user.email, resetUrl);
     }
 
+    const message =
+      "If an account exists with this email, password reset instructions will be sent.";
+
     return NextResponse.json({
       success: true,
-      message:
-        "If an account exists with this email, password reset instructions will be sent.",
+      message,
+      data: { message },
     }, { headers });
   } catch (error) {
     console.error("Forgot password error:", error);

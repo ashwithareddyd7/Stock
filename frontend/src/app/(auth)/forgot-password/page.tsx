@@ -10,6 +10,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
+import { getUserFacingErrorMessage, requireResponseMessage } from "@/services/api-client";
 import { authService } from "@/services/auth.service";
 
 const forgotSchema = z.object({
@@ -35,12 +36,13 @@ export default function ForgotPasswordPage() {
     setMessage(null);
     try {
       const response = await authService.forgotPassword(values);
-      setMessage(response.data.message);
+      setMessage(requireResponseMessage(response.data?.message));
     } catch (error) {
       setServerError(
-        error instanceof Error
-          ? error.message
-          : "Unable to send reset link. Please try again."
+        getUserFacingErrorMessage(
+          error,
+          "Unable to send the reset link. Please try again."
+        )
       );
     }
   };
@@ -96,9 +98,9 @@ export default function ForgotPasswordPage() {
             </div>
           </FormField>
 
-          <Button type="submit" className="w-full h-10" disabled={isSubmitting}>
+          <Button type="submit" className="w-full h-10" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Send reset link
+            {isSubmitting ? "Sending reset link..." : "Send reset link"}
           </Button>
         </form>
       )}

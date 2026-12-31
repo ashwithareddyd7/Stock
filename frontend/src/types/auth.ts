@@ -6,7 +6,7 @@ export interface UserProfile {
   email: string;
   role: UserRole;
   organizationId: string;
-  organizationName: string;
+  organizationName: string | null;
   avatarUrl?: string;
 }
 
@@ -39,7 +39,4 @@ export interface AcceptInviteRequest {
   password: string;
 }
 
-export interface AuthSessionResponse {
-  user: UserProfile;
-  expiresAt: string;
-}
+export type AuthSessionResponse = UserProfile;

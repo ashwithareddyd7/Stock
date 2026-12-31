@@ -11,6 +11,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
+import { getUserFacingErrorMessage, requireResponseMessage } from "@/services/api-client";
 import { authService } from "@/services/auth.service";
 
 const resetSchema = z
@@ -42,18 +43,24 @@ function ResetPasswordForm() {
   const onSubmit = async (values: ResetFormValues) => {
     setServerError(null);
     setMessage(null);
+    if (!token) {
+      setServerError("This reset link is missing its token. Request a new reset link to continue.");
+      return;
+    }
+
     try {
       const response = await authService.resetPassword({
-        token: token || "missing-token",
+        token,
         password: values.password,
         confirmPassword: values.confirmPassword,
       });
-      setMessage(response.data.message);
+      setMessage(requireResponseMessage(response.data?.message));
     } catch (error) {
       setServerError(
-        error instanceof Error
-          ? error.message
-          : "Unable to reset password. Please request a new link."
+        getUserFacingErrorMessage(
+          error,
+          "Unable to reset your password. Please request a new link and try again."
+        )
       );
     }
   };
@@ -76,7 +83,7 @@ function ResetPasswordForm() {
         <div className="flex items-start gap-2 rounded-md border border-[#D97706]/30 bg-[#FFFBEB] px-3 py-2.5 text-xs text-[#B45309]">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
           <span>
-            No reset token found in the URL query string (<code className="font-mono">?token=...</code>). You can still preview form validation below.
+            This reset link is missing its token. Request a new reset link before choosing a password.
           </span>
         </div>
       ) : null}
@@ -135,9 +142,9 @@ function ResetPasswordForm() {
               />
             </div>
           </FormField>
-          <Button type="submit" className="w-full h-10" disabled={isSubmitting}>
+          <Button type="submit" className="w-full h-10" disabled={isSubmitting || !token} aria-busy={isSubmitting}>
             {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Update password
+            {isSubmitting ? "Updating password..." : !token ? "Reset link required" : "Update password"}
           </Button>
         </form>
       )}

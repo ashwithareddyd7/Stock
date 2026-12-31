@@ -26,13 +26,13 @@ All frontend API calls go through `src/services/api-client.ts` using:
 
 | Method | Path | Request Body | Response `data` |
 | --- | --- | --- | --- |
-| `POST` | `/auth/login` | `{ email, password, rememberMe? }` | `{ user: UserProfile, expiresAt: string }` |
+| `POST` | `/auth/login` | `{ email, password, rememberMe? }` | `UserProfile` |
 | `POST` | `/auth/register` | `{ fullName, organizationName, email, password }` | `{ message: string }` |
 | `POST` | `/auth/logout` | — | `204 No Content` |
 | `POST` | `/auth/forgot-password` | `{ email }` | `{ message: string }` |
-| `POST` | `/auth/reset-password` | `{ token, password, confirmPassword }` | `{ message: string }` |
+| `POST` | `/auth/reset-password` | `{ token, newPassword }` | `{ message: string }` |
 | `POST` | `/auth/accept-invite` | `{ token, fullName, password }` | `{ message: string }` |
-| `GET` | `/auth/me` | — | `UserProfile` |
+| `GET` | `/auth/me` | — | `UserProfile` (`organizationName` may be `null`) |
 
 ## Setup & Catalog (`src/services/products.service.ts`)
 

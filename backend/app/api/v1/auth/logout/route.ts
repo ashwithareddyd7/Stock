@@ -1,11 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { corsHeaders, optionsResponse } from "@/src/lib/http/cors";
 
 const COOKIE_NAME = "inventory_session";
 
-export async function POST() {
-  const response = NextResponse.json({
-    success: true,
-    message: "Logout successful.",
+export function OPTIONS(request: NextRequest) {
+  return optionsResponse(request.headers.get("origin"));
+}
+
+export async function POST(request: NextRequest) {
+  const headers = corsHeaders(request.headers.get("origin"));
+  const response = new NextResponse(null, {
+    status: 204,
+    headers,
   });
 
   response.cookies.set(COOKIE_NAME, "", {

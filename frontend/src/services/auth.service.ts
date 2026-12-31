@@ -25,15 +25,12 @@ export const authService = {
         success: true,
         message: "Signed in (mock preview mode)",
         data: {
-          user: {
-            id: "usr-demo-1",
-            fullName: "Aarav Sharma",
-            email: payload.email,
-            role: "owner",
-            organizationId: "org-1",
-            organizationName: "Meridian Supply Co.",
-          },
-          expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+          id: "usr-demo-1",
+          fullName: "Aarav Sharma",
+          email: payload.email,
+          role: "owner",
+          organizationId: "org-1",
+          organizationName: "Meridian Supply Co.",
         },
       };
     }
@@ -107,7 +104,10 @@ export const authService = {
       };
     }
 
-    return apiClient.post<ApiResponse<{ message: string }>>("/auth/reset-password", payload);
+    return apiClient.post<ApiResponse<{ message: string }>>("/auth/reset-password", {
+      token: payload.token,
+      newPassword: payload.password,
+    });
   },
 
   async acceptInvite(payload: AcceptInviteRequest): Promise<ApiResponse<{ message: string }>> {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import prisma from "@/src/lib/prisma";
+import { corsHeaders, optionsResponse } from "@/src/lib/http/cors";
 
 const COOKIE_NAME = "inventory_session";
 
@@ -14,7 +15,13 @@ function getJwtSecret() {
   return new TextEncoder().encode(secret);
 }
 
+export function OPTIONS(request: NextRequest) {
+  return optionsResponse(request.headers.get("origin"));
+}
+
 export async function GET(request: NextRequest) {
+  const headers = corsHeaders(request.headers.get("origin"));
+
   try {
     const token = request.cookies.get(COOKIE_NAME)?.value;
 
@@ -24,7 +31,7 @@ export async function GET(request: NextRequest) {
           success: false,
           message: "Not authenticated.",
         },
-        { status: 401 }
+        { status: 401, headers }
       );
     }
 
@@ -38,7 +45,7 @@ export async function GET(request: NextRequest) {
           success: false,
           message: "Invalid session.",
         },
-        { status: 401 }
+        { status: 401, headers }
       );
     }
 
@@ -64,7 +71,7 @@ export async function GET(request: NextRequest) {
           success: false,
           message: "User not found.",
         },
-        { status: 401 }
+        { status: 401, headers }
       );
     }
 
@@ -78,14 +85,14 @@ export async function GET(request: NextRequest) {
         organizationId: user.organizationId,
         organizationName: user.organization?.name ?? null,
       },
-    });
+    }, { headers });
   } catch {
     return NextResponse.json(
       {
         success: false,
         message: "Invalid or expired session.",
       },
-      { status: 401 }
+      { status: 401, headers }
     );
   }
 }

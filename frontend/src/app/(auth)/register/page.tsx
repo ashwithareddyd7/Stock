@@ -10,6 +10,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
+import { getUserFacingErrorMessage, requireResponseMessage } from "@/services/api-client";
 import { authService } from "@/services/auth.service";
 
 const registerSchema = z.object({
@@ -38,10 +39,10 @@ export default function RegisterPage() {
     setSuccessMessage(null);
     try {
       const response = await authService.register(values);
-      setSuccessMessage(response.data.message);
+      setSuccessMessage(requireResponseMessage(response.data?.message));
     } catch (error) {
       setServerError(
-        error instanceof Error ? error.message : "Could not complete registration."
+        getUserFacingErrorMessage(error, "Could not complete registration. Please try again.")
       );
     }
   };
@@ -150,7 +151,7 @@ export default function RegisterPage() {
             </div>
           </FormField>
 
-          <Button type="submit" className="w-full h-10" disabled={isSubmitting}>
+          <Button type="submit" className="w-full h-10" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {isSubmitting ? "Creating account..." : "Create organization account"}
           </Button>

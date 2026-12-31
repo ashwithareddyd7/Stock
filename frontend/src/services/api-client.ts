@@ -20,6 +20,42 @@ export class ApiClientError extends Error {
   }
 }
 
+export function getUserFacingMessage(value: unknown, fallback: string): string {
+  if (typeof value !== "string") return fallback;
+
+  const message = value.trim();
+  if (
+    !message ||
+    /^(undefined|null)$/i.test(message) ||
+    /\bundefined\b/i.test(message) ||
+    /(?:^|\r?\n)\s*(?:[A-Za-z]*Error:|\s*at\s+)/.test(message)
+  ) {
+    return fallback;
+  }
+
+  return message;
+}
+
+export function requireResponseMessage(value: unknown): string {
+  const message = getUserFacingMessage(value, "");
+  if (!message) {
+    throw new Error("The server returned an incomplete response.");
+  }
+  return message;
+}
+
+export function getUserFacingErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof TypeError && error.message === "Failed to fetch") {
+    return "Unable to connect to the server. Check your connection and try again.";
+  }
+
+  if (error instanceof ApiClientError) {
+    return getUserFacingMessage(error.message, fallback);
+  }
+
+  return fallback;
+}
+
 function buildUrl(
   path: string,
   params?: Record<string, string | number | boolean | undefined>

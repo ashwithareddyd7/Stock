@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { APP_NAME } from "@/lib/constants";
+import { getUserFacingErrorMessage, getUserFacingMessage } from "@/services/api-client";
 import { authService } from "@/services/auth.service";
 
 const loginSchema = z.object({
@@ -41,13 +42,16 @@ export default function LoginPage() {
       const response = await authService.login(values);
       toast({
         title: "Signed in",
-        description: response.message ?? "Redirecting to your dashboard.",
+        description: getUserFacingMessage(response.message, "Redirecting to your dashboard."),
         variant: "success",
       });
       router.push("/dashboard");
     } catch (error) {
       setServerError(
-        error instanceof Error ? error.message : "Unable to sign in. Please try again."
+        getUserFacingErrorMessage(
+          error,
+          "Unable to sign in. Check your credentials and try again."
+        )
       );
     }
   };
@@ -162,7 +166,7 @@ export default function LoginPage() {
               </label>
             </div>
 
-            <Button type="submit" className="w-full h-10" disabled={isSubmitting}>
+            <Button type="submit" className="w-full h-10" disabled={isSubmitting} aria-busy={isSubmitting}>
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {isSubmitting ? "Signing in..." : "Sign in to workspace"}
             </Button>

@@ -11,6 +11,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
+import { getUserFacingErrorMessage, requireResponseMessage } from "@/services/api-client";
 import { authService } from "@/services/auth.service";
 
 const inviteSchema = z.object({
@@ -37,18 +38,24 @@ function AcceptInviteForm() {
   const onSubmit = async (values: InviteFormValues) => {
     setServerError(null);
     setMessage(null);
+    if (!token) {
+      setServerError("This invitation link is missing its token. Ask the inviter to send a new invitation.");
+      return;
+    }
+
     try {
       const response = await authService.acceptInvite({
-        token: token || "missing-invite-token",
+        token,
         fullName: values.fullName,
         password: values.password,
       });
-      setMessage(response.data.message);
+      setMessage(requireResponseMessage(response.data?.message));
     } catch (error) {
       setServerError(
-        error instanceof Error
-          ? error.message
-          : "Unable to accept invitation. Please verify your invite link."
+        getUserFacingErrorMessage(
+          error,
+          "Unable to accept the invitation. Please verify the link and try again."
+        )
       );
     }
   };
@@ -72,7 +79,7 @@ function AcceptInviteForm() {
         <div className="flex items-start gap-2 rounded-md border border-[#D97706]/30 bg-[#FFFBEB] px-3 py-2.5 text-xs text-[#B45309]">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
           <span>
-            No invitation token detected (<code className="font-mono">?token=...</code>). Form preview remains active for testing.
+            This invitation link is missing its token. Ask the inviter to send a new invitation.
           </span>
         </div>
       ) : null}
@@ -130,9 +137,9 @@ function AcceptInviteForm() {
               />
             </div>
           </FormField>
-          <Button type="submit" className="w-full h-10" disabled={isSubmitting}>
+          <Button type="submit" className="w-full h-10" disabled={isSubmitting || !token} aria-busy={isSubmitting}>
             {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Accept invitation &amp; join
+            {isSubmitting ? "Accepting invitation..." : !token ? "Invitation token required" : "Accept invitation &amp; join"}
           </Button>
         </form>
       )}
