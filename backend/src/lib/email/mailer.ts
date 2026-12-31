@@ -29,3 +29,39 @@ export async function sendPasswordResetEmail(
     `,
   });
 }
+
+export async function sendOrganizationInviteEmail(
+  email: string,
+  organizationName: string,
+  inviteUrl: string
+) {
+  const safeOrganizationName = organizationName.replace(
+    /[&<>"']/g,
+    (character) => {
+      switch (character) {
+        case "&":
+          return "&amp;";
+        case "<":
+          return "&lt;";
+        case ">":
+          return "&gt;";
+        case '"':
+          return "&quot;";
+        default:
+          return "&#39;";
+      }
+    }
+  );
+
+  return transporter.sendMail({
+    from: process.env.EMAIL_FROM,
+    to: email,
+    subject: "You have been invited to join a Stock workspace",
+    text: `You have been invited to join ${organizationName}. Accept the invitation here: ${inviteUrl}`,
+    html: `
+      <h2>Workspace invitation</h2>
+      <p>You have been invited to join ${safeOrganizationName}.</p>
+      <p><a href="${inviteUrl}">Accept invitation</a></p>
+    `,
+  });
+}

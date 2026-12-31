@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      await tx.user.create({
+      const user = await tx.user.create({
         data: {
           fullName,
           email,
@@ -104,6 +104,14 @@ export async function POST(request: NextRequest) {
             },
           },
           createdAt: true,
+        },
+      });
+
+      await tx.organizationMembership.create({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+          role: "owner",
         },
       });
     });
