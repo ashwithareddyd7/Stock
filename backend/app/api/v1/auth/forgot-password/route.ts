@@ -2,8 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/src/lib/prisma";
 import crypto from "crypto";
 import { sendPasswordResetEmail } from "@/src/lib/email/mailer";
+import { corsHeaders, optionsResponse } from "@/src/lib/http/cors";
+
+export function OPTIONS(request: NextRequest) {
+  return optionsResponse(request.headers.get("origin"));
+}
 
 export async function POST(request: NextRequest) {
+  const headers = corsHeaders(request.headers.get("origin"));
+
   try {
     const body = await request.json();
     const email = body.email?.trim().toLowerCase();
@@ -11,7 +18,7 @@ export async function POST(request: NextRequest) {
     if (!email) {
       return NextResponse.json(
         { success: false, message: "Email is required." },
-        { status: 400 }
+        { status: 400, headers }
       );
     }
 
@@ -44,13 +51,13 @@ export async function POST(request: NextRequest) {
       success: true,
       message:
         "If an account exists with this email, password reset instructions will be sent.",
-    });
+    }, { headers });
   } catch (error) {
     console.error("Forgot password error:", error);
 
     return NextResponse.json(
       { success: false, message: "Unable to process request." },
-      { status: 500 }
+      { status: 500, headers }
     );
   }
 }
