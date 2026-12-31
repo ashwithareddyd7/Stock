@@ -24,11 +24,12 @@ const TABS: Array<{ id: SettingsTab; label: string; icon: React.ComponentType<{ 
 export default function SettingsPage() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = React.useState<SettingsTab>("organization");
-  const [name, setName] = React.useState("Meridian Supply Co.");
-  const [gstin, setGstin] = React.useState("29AAACM1234F1Z2");
-  const [currency, setCurrency] = React.useState("INR");
+  const [name, setName] = React.useState("");
+  const [gstin, setGstin] = React.useState("");
+  const [currency, setCurrency] = React.useState("");
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
+  const [settingsLoaded, setSettingsLoaded] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
   const [prefs, setPrefs] = React.useState({
@@ -49,6 +50,7 @@ export default function SettingsPage() {
           setName(res.data.name);
           setGstin(res.data.gstin);
           setCurrency(res.data.currency);
+          setSettingsLoaded(true);
         }
       } catch (err) {
         if (!cancelled) {
@@ -167,10 +169,10 @@ export default function SettingsPage() {
                 />
               </FormField>
               <FormField label="Default currency" htmlFor="currency">
-                <Input id="currency" value={`${currency} (₹)`} disabled />
+                <Input id="currency" value={currency ? `${currency} (₹)` : ""} disabled />
               </FormField>
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
-                <Button type="submit" disabled={loading || saving}>
+                <Button type="submit" disabled={loading || saving || !settingsLoaded}>
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   Save Changes
                 </Button>

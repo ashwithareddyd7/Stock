@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useServiceQuery } from "@/hooks/use-service-query";
+import { USE_MOCK_DATA } from "@/lib/constants";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
 import { productsService } from "@/services/products.service";
 import { reportsService } from "@/services/reports.service";
@@ -176,7 +177,7 @@ export default function DashboardPage() {
             />
             <StatCard
               title="Out of Stock"
-              value={formatNumber(outOfStockCount || 7)}
+              value={formatNumber(outOfStockCount ?? 0)}
               change="Urgent"
               trend="down"
               subtitle="Awaiting PO receipt"
@@ -312,37 +313,44 @@ export default function DashboardPage() {
             </span>
           </CardHeader>
           <CardContent className="pt-0">
-            <ul className="divide-y divide-[#E2E8F0]">
-              {TOP_SELLING.map((item) => (
-                <li
-                  key={item.rank}
-                  className="flex items-center justify-between gap-3 py-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={
-                        item.rank === 1
-                          ? "flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-[#EEF2FF] text-xs font-semibold text-[#3730A3] tabular-nums"
-                          : "flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-[#F1F5F9] text-xs font-semibold text-[#475569] tabular-nums"
-                      }
-                    >
-                      {item.rank}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-[13px] font-medium text-[#0F172A]">
-                        {item.name}
-                      </p>
-                      <p className="text-xs text-[#64748B] tabular-nums">
-                        {item.units}
-                      </p>
+            {USE_MOCK_DATA ? (
+              <ul className="divide-y divide-[#E2E8F0]">
+                {TOP_SELLING.map((item) => (
+                  <li
+                    key={item.rank}
+                    className="flex items-center justify-between gap-3 py-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={
+                          item.rank === 1
+                            ? "flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-[#EEF2FF] text-xs font-semibold text-[#3730A3] tabular-nums"
+                            : "flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-[#F1F5F9] text-xs font-semibold text-[#475569] tabular-nums"
+                        }
+                      >
+                        {item.rank}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] font-medium text-[#0F172A]">
+                          {item.name}
+                        </p>
+                        <p className="text-xs text-[#64748B] tabular-nums">
+                          {item.units}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <span className="shrink-0 text-[15px] font-semibold text-[#0F172A] tabular-nums">
-                    {item.revenue}
-                  </span>
-                </li>
-              ))}
-            </ul>
+                    <span className="shrink-0 text-[15px] font-semibold text-[#0F172A] tabular-nums">
+                      {item.revenue}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <QueryEmptyState
+                title="Top-selling data unavailable"
+                description="The live API does not provide top-selling product data yet."
+              />
+            )}
           </CardContent>
         </Card>
       </section>

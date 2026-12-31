@@ -12,6 +12,7 @@ export interface ExportCsvButtonProps {
   rows: Array<Array<string | number | boolean | null | undefined>>;
   variant?: ButtonProps["variant"];
   size?: ButtonProps["size"];
+  disabled?: boolean;
 }
 
 export function ExportCsvButton({
@@ -21,6 +22,7 @@ export function ExportCsvButton({
   rows,
   variant = "outline",
   size = "default",
+  disabled = false,
 }: ExportCsvButtonProps) {
   const { toast } = useToast();
 
@@ -43,7 +45,7 @@ export function ExportCsvButton({
   };
 
   return (
-    <Button type="button" variant={variant} size={size} onClick={handleExport}>
+    <Button type="button" variant={variant} size={size} onClick={handleExport} disabled={disabled}>
       <Download className="h-4 w-4" aria-hidden="true" />
       {label}
     </Button>

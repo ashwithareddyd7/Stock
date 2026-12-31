@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:build": "tsc -p tsconfig.test.json && tsc-alias -p tsconfig.test.json",
+    "test": "npm run test:build && node --test tests/product-module.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
@@ -37,6 +39,7 @@
     "eslint": "^9.22.0",
     "eslint-config-next": "15.5.12",
     "tailwindcss": "^4.1.0",
+    "tsc-alias": "^1.9.13",
     "typescript": "^5.8.2"
   }
 }

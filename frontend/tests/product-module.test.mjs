@@ -7,6 +7,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distRoot = process.env.TEST_DIST_ROOT || path.resolve(__dirname, "../.test-dist");
 const toUrl = (rel) => pathToFileURL(path.join(distRoot, rel)).href;
 
+process.env.NEXT_PUBLIC_USE_MOCK_DATA = "true";
+
 const { formatCsv, parseProductsCsv } = await import(toUrl("lib/export.js"));
 const {
   MAX_PAGE_SIZE,

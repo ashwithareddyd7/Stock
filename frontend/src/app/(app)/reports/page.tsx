@@ -66,6 +66,10 @@ export default function ReportsPage() {
       icon: FileSpreadsheet,
       headers: ["SKU", "Product", "Warehouse", "On Hand", "Reserved", "Available", "Unit Cost", "Stock Value"],
       rows: valuationRows,
+      loading: stock.loading,
+      error: stock.error,
+      retry: stock.retry,
+      hasData: valuationRows.length > 0,
     },
     {
       name: "Reorder & Low Stock Report",
@@ -74,6 +78,10 @@ export default function ReportsPage() {
       icon: PackageCheck,
       headers: ["SKU", "Product", "Warehouse", "Available", "Reorder Level", "Status"],
       rows: reorderRows,
+      loading: lowStock.loading,
+      error: lowStock.error,
+      retry: lowStock.retry,
+      hasData: reorderRows.length > 0,
     },
     {
       name: "Monthly Sales & Purchasing",
@@ -82,6 +90,10 @@ export default function ReportsPage() {
       icon: TrendingUp,
       headers: ["Month", "Sales (INR)", "Purchases (INR)", "Orders"],
       rows: monthlyRows,
+      loading: overview.loading,
+      error: overview.error,
+      retry: overview.retry,
+      hasData: monthlyRows.length > 0,
     },
     {
       name: "Category Stock Breakdown",
@@ -90,6 +102,10 @@ export default function ReportsPage() {
       icon: BarChart3,
       headers: ["Category", "Available", "Reserved"],
       rows: (overview.data?.stockByCategory ?? []).map((c) => [c.category, c.available, c.reserved]),
+      loading: overview.loading,
+      error: overview.error,
+      retry: overview.retry,
+      hasData: (overview.data?.stockByCategory.length ?? 0) > 0,
     },
   ];
 
@@ -109,6 +125,7 @@ export default function ReportsPage() {
             filename="monthly-summary-preview.csv"
             headers={["Month", "Sales (INR)", "Purchases (INR)", "Orders"]}
             rows={monthlyRows}
+            disabled={overview.loading || !!overview.error || monthlyRows.length === 0}
           />
         }
       />
@@ -156,16 +173,28 @@ export default function ReportsPage() {
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="flex items-center justify-between pt-2">
-                <span className="text-xs text-[#64748B] tabular-nums">
-                  {tpl.rows.length} rows ready
-                </span>
+              <CardContent className="space-y-3 pt-2">
+                {tpl.loading ? (
+                  <p className="text-xs text-[#64748B]">Loading report data...</p>
+                ) : tpl.error ? (
+                  <QueryErrorState message={tpl.error} onRetry={tpl.retry} />
+                ) : !tpl.hasData ? (
+                  <QueryEmptyState
+                    title="No report data available"
+                    description="There are no rows to export."
+                  />
+                ) : (
+                  <p className="text-xs text-[#64748B] tabular-nums">
+                    {tpl.rows.length} rows ready
+                  </p>
+                )}
                 <ExportCsvButton
                   label="Download CSV"
                   filename={tpl.filename}
                   headers={tpl.headers}
                   rows={tpl.rows}
                   size="sm"
+                  disabled={tpl.loading || !!tpl.error || !tpl.hasData}
                 />
               </CardContent>
             </Card>

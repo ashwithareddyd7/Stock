@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "incremental": false,
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "rootDir": "./src",
+    "outDir": "./.test-dist"
+  },
+  "include": [
+    "src/lib/export.ts",
+    "src/services/products.service.ts",
+    "src/services/api-client.ts"
+  ],
+  "exclude": ["node_modules", ".next", ".test-dist"]
+}

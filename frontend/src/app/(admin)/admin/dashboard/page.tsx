@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { QueryErrorState } from "@/components/ui/query-state";
 import {
   Table,
   TableBody,
@@ -26,6 +27,7 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useServiceQuery } from "@/hooks/use-service-query";
+import { USE_MOCK_DATA } from "@/lib/constants";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { adminService } from "@/services/admin.service";
 
@@ -58,10 +60,38 @@ export default function AdminDashboardPage() {
     setMounted(true);
   }, []);
 
-  const { data } = useServiceQuery(
+  const { data, loading, error, retry } = useServiceQuery(
     () => adminService.getOverview(),
     "Unable to load platform overview."
   );
+
+  if (!USE_MOCK_DATA && loading) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardContent className="py-6">
+            <Skeleton className="h-56 w-full rounded-md" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!USE_MOCK_DATA && (error || !data)) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardContent className="py-6">
+            <QueryErrorState
+              title="Unable to load platform overview"
+              message={error ?? "No overview data returned."}
+              onRetry={retry}
+            />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const kpis = [
     { label: "Total Organizations", value: "412", delta: "+18", tone: "success" as const, sub: "This month" },
