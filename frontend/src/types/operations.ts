@@ -1,3 +1,5 @@
+import type { UserRole } from "./auth";
+
 export interface Supplier {
   id: string;
   name: string;
@@ -28,6 +30,17 @@ export interface GoodsReceipt {
   status: "posted" | "partial" | "draft";
 }
 
+export interface CreateGoodsReceiptItemRequest {
+  productId: string;
+  receivedQty: number;
+}
+
+export interface CreateGoodsReceiptRequest {
+  purchaseOrderId: string;
+  date: string;
+  items: CreateGoodsReceiptItemRequest[];
+}
+
 export interface SupplierBill {
   id: string;
   billNo: string;
@@ -35,6 +48,26 @@ export interface SupplierBill {
   amount: number;
   dueDate: string;
   status: "paid" | "partial" | "unpaid";
+}
+
+export interface InvoiceRow {
+  id: string;
+  invoiceNo: string;
+  customer: string;
+  gstin: string;
+  taxable: number;
+  gst: number;
+  total: number;
+  dueDate: string;
+  status: "paid" | "issued" | "overdue" | "cancelled";
+}
+
+export interface CreateSupplierBillRequest {
+  supplierId: string;
+  purchaseOrderId?: string;
+  billNo: string;
+  amount: number;
+  dueDate: string;
 }
 
 export interface PaymentRecord {
@@ -48,6 +81,13 @@ export interface PaymentRecord {
   status: "settled" | "pending" | "failed";
 }
 
+export interface CreatePaymentRequest {
+  invoiceId: string;
+  method: string;
+  amount: number;
+  date: string;
+}
+
 export interface CreditNote {
   id: string;
   noteNo: string;
@@ -59,6 +99,17 @@ export interface CreditNote {
   status: "applied" | "open" | "void";
 }
 
+export interface CreateCreditNoteRequest {
+  invoiceId: string;
+  reason: string;
+  amount: number;
+}
+
+export interface CreateInvoiceRequest {
+  salesOrderId: string;
+  dueDate: string;
+}
+
 export interface ReturnRecord {
   id: string;
   rmaNo: string;
@@ -68,6 +119,17 @@ export interface ReturnRecord {
   disposition: string;
   date: string;
   status: "completed" | "in_review" | "rejected";
+}
+
+export interface CreateReturnItemRequest {
+  productId: string;
+  quantity: number;
+}
+
+export interface CreateReturnRequest {
+  orderId: string;
+  reason: string;
+  items: CreateReturnItemRequest[];
 }
 
 export interface AutomationRule {
@@ -85,6 +147,32 @@ export interface NotificationItem {
   href: string;
   type: "alert" | "info";
   read?: boolean;
+}
+
+export type OrganizationRole = Exclude<UserRole, "platform_admin">;
+
+export type OrganizationInviteStatus =
+  | "pending"
+  | "accepted"
+  | "expired"
+  | "revoked";
+
+export interface OrganizationInvite {
+  id: string;
+  email: string;
+  role: OrganizationRole;
+  status: OrganizationInviteStatus;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface InviteMemberRequest {
+  email: string;
+  role: OrganizationRole;
+}
+
+export interface InviteMemberResponse {
+  message: string;
 }
 
 export interface AdminOrganization {
@@ -136,6 +224,13 @@ export interface AdminLogEntry {
   target: string;
   severity: "info" | "warning" | "error";
   timestamp: string;
+}
+
+export interface AdminOverview {
+  activeOrganizations: number;
+  totalUsers: number;
+  mrr: number;
+  openTickets: number;
 }
 
 export interface OrganizationSettings {

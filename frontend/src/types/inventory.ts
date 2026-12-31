@@ -64,17 +64,63 @@ export interface StockTransfer {
   scheduledDate: string;
 }
 
+export interface CreateStockTransferItemRequest {
+  productId: string;
+  quantity: number;
+}
+
+export interface CreateStockTransferRequest {
+  fromWarehouseId: string;
+  toWarehouseId: string;
+  scheduledDate: string;
+  items: CreateStockTransferItemRequest[];
+}
+
+export type StockCountScope = "full" | "cycle" | "category";
+
+interface CreateStockCountBaseRequest {
+  warehouseId: string;
+  assignedTo?: string;
+  scheduledDate: string;
+}
+
+export type CreateStockCountRequest =
+  | (CreateStockCountBaseRequest & { scope: "full" })
+  | (CreateStockCountBaseRequest & {
+      scope: "cycle";
+      productIds: string[];
+    })
+  | (CreateStockCountBaseRequest & {
+      scope: "category";
+      categoryId: string;
+    });
+
+export type StockAdjustmentReason =
+  | "damaged"
+  | "expired"
+  | "found"
+  | "shrinkage"
+  | "audit_correction";
+
 export interface StockAdjustment {
   id: string;
   adjustmentNo: string;
   warehouseName: string;
   sku: string;
   productName: string;
-  reason: "damaged" | "expired" | "found" | "shrinkage" | "audit_correction";
+  reason: StockAdjustmentReason;
   quantityChange: number;
   status: "pending" | "approved" | "rejected";
   createdAt: string;
   createdBy: string;
+}
+
+export interface CreateStockAdjustmentRequest {
+  warehouseId: string;
+  productId: string;
+  reason: StockAdjustmentReason;
+  quantityChange: number;
+  notes?: string;
 }
 
 export interface StockCountSession {

@@ -3,8 +3,18 @@ import { MOCK_PURCHASE_ORDERS, MOCK_RECENT_TRANSACTIONS } from "@/mock-data/dash
 import { MOCK_GOODS_RECEIPTS, MOCK_SUPPLIER_BILLS } from "@/mock-data/purchasing";
 import { apiClient } from "@/services/api-client";
 import type { ApiResponse, QueryParams } from "@/types/common";
-import type { GoodsReceipt, SupplierBill } from "@/types/operations";
-import type { PurchaseOrder, SalesOrder } from "@/types/sales";
+import type {
+  CreateGoodsReceiptRequest,
+  CreateSupplierBillRequest,
+  GoodsReceipt,
+  SupplierBill,
+} from "@/types/operations";
+import type {
+  CreatePurchaseOrderRequest,
+  CreateSalesOrderRequest,
+  PurchaseOrder,
+  SalesOrder,
+} from "@/types/sales";
 
 export const salesService = {
   async listOrders(params?: QueryParams): Promise<ApiResponse<SalesOrder[]>> {
@@ -16,7 +26,7 @@ export const salesService = {
     });
   },
 
-  async createOrder(payload: Record<string, unknown>): Promise<ApiResponse<SalesOrder>> {
+  async createOrder(payload: CreateSalesOrderRequest): Promise<ApiResponse<SalesOrder>> {
     return apiClient.post<ApiResponse<SalesOrder>>("/sales/orders", payload);
   },
 
@@ -41,7 +51,7 @@ export const salesService = {
     });
   },
 
-  async createPurchaseOrder(payload: Record<string, unknown>): Promise<ApiResponse<PurchaseOrder>> {
+  async createPurchaseOrder(payload: CreatePurchaseOrderRequest): Promise<ApiResponse<PurchaseOrder>> {
     return apiClient.post<ApiResponse<PurchaseOrder>>("/purchasing/purchase-orders", payload);
   },
 
@@ -56,7 +66,7 @@ export const salesService = {
     return apiClient.get<ApiResponse<GoodsReceipt[]>>("/purchasing/goods-receipts");
   },
 
-  async createGoodsReceipt(payload: Record<string, unknown>): Promise<ApiResponse<GoodsReceipt>> {
+  async createGoodsReceipt(payload: CreateGoodsReceiptRequest): Promise<ApiResponse<GoodsReceipt>> {
     return apiClient.post<ApiResponse<GoodsReceipt>>("/purchasing/goods-receipts", payload);
   },
 
@@ -67,7 +77,7 @@ export const salesService = {
     return apiClient.get<ApiResponse<SupplierBill[]>>("/purchasing/supplier-bills");
   },
 
-  async createSupplierBill(payload: Record<string, unknown>): Promise<ApiResponse<SupplierBill>> {
+  async createSupplierBill(payload: CreateSupplierBillRequest): Promise<ApiResponse<SupplierBill>> {
     return apiClient.post<ApiResponse<SupplierBill>>("/purchasing/supplier-bills", payload);
   },
 };

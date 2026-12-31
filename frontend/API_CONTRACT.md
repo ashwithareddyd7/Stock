@@ -22,6 +22,138 @@ All frontend API calls go through `src/services/api-client.ts` using:
 { "status": 400, "message": "Validation failed", "code"?: "INVALID_INPUT", "details"?: { "sku": ["Already exists"] } }
 ```
 
+## Typed Mutation DTOs
+
+Successful mutation responses use the standard envelope around the response model already declared by the frontend service. Dates are ISO-8601 strings and money values are JSON numbers. The create payloads below are the frontend contract; server-calculated identifiers, totals, status, and display names belong in the response.
+
+### Invitations and admin overview
+
+```ts
+interface OrganizationInvite {
+  id: string;
+  email: string;
+  role: "owner" | "admin" | "manager" | "staff";
+  status: "pending" | "accepted" | "expired" | "revoked";
+  createdAt: string;
+  expiresAt: string;
+}
+
+interface InviteMemberRequest {
+  email: string;
+  role: "owner" | "admin" | "manager" | "staff";
+}
+
+interface AdminOverview {
+  activeOrganizations: number;
+  totalUsers: number;
+  mrr: number;
+  openTickets: number;
+}
+
+interface InvoiceRow {
+  id: string;
+  invoiceNo: string;
+  customer: string;
+  gstin: string;
+  taxable: number;
+  gst: number;
+  total: number;
+  dueDate: string;
+  status: "paid" | "issued" | "overdue" | "cancelled";
+}
+```
+
+`GET /settings/organization/invites` returns `{ success: true, data: OrganizationInvite[] }`. `POST` to the same path accepts `InviteMemberRequest` and returns `{ success: true, data: { message: string } }`. `GET /admin/overview` returns `{ success: true, data: AdminOverview }`.
+
+### Inventory
+
+```ts
+interface CreateStockTransferRequest {
+  fromWarehouseId: string;
+  toWarehouseId: string;
+  scheduledDate: string;
+  items: Array<{ productId: string; quantity: number }>;
+}
+
+type CreateStockCountRequest =
+  | { warehouseId: string; assignedTo?: string; scheduledDate: string; scope: "full" }
+  | { warehouseId: string; assignedTo?: string; scheduledDate: string; scope: "cycle"; productIds: string[] }
+  | { warehouseId: string; assignedTo?: string; scheduledDate: string; scope: "category"; categoryId: string };
+
+interface CreateStockAdjustmentRequest {
+  warehouseId: string;
+  productId: string;
+  reason: "damaged" | "expired" | "found" | "shrinkage" | "audit_correction";
+  quantityChange: number;
+  notes?: string;
+}
+```
+
+`POST /inventory/transfers`, `/inventory/stock-counts`, and `/inventory/adjustments` return the corresponding `{ success: true, data: StockTransfer | StockCountSession | StockAdjustment }`.
+
+### Sales and purchasing
+
+```ts
+interface CreateSalesOrderRequest {
+  customerId: string;
+  warehouseId: string;
+  items: Array<{ productId: string; quantity: number }>;
+}
+
+interface CreatePurchaseOrderRequest {
+  supplierId: string;
+  warehouseId: string;
+  expectedDate: string;
+  items: Array<{ productId: string; quantity: number; unitCost: number }>;
+}
+
+interface CreateGoodsReceiptRequest {
+  purchaseOrderId: string;
+  date: string;
+  items: Array<{ productId: string; receivedQty: number }>;
+}
+
+interface CreateSupplierBillRequest {
+  supplierId: string;
+  purchaseOrderId?: string;
+  billNo: string;
+  amount: number;
+  dueDate: string;
+}
+```
+
+The create endpoints return `{ success: true, data: SalesOrder | PurchaseOrder | GoodsReceipt | SupplierBill }`, respectively. Sales totals and order display fields are calculated or resolved by the backend.
+
+### Billing and returns
+
+```ts
+interface CreateInvoiceRequest {
+  salesOrderId: string;
+  dueDate: string;
+}
+
+interface CreatePaymentRequest {
+  invoiceId: string;
+  method: string;
+  amount: number;
+  date: string;
+}
+
+interface CreateCreditNoteRequest {
+  invoiceId: string;
+  reason: string;
+  amount: number;
+}
+
+interface CreateReturnRequest {
+  orderId: string;
+  reason: string;
+  items: Array<{ productId: string; quantity: number }>;
+}
+```
+
+The corresponding create endpoints return `{ success: true, data: InvoiceRow | PaymentRecord | CreditNote | ReturnRecord }`. Invoice tax and totals are calculated by the backend; return disposition is assigned during inspection.
+
 ## Authentication Endpoints (`src/services/auth.service.ts`)
 
 | Method | Path | Request Body | Response `data` |
@@ -50,25 +182,25 @@ All frontend API calls go through `src/services/api-client.ts` using:
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| `GET` / `POST` | `/purchasing/purchase-orders` | PO list / create |
-| `GET` / `POST` | `/purchasing/goods-receipts` | GRN list / create (posts to ledger) |
-| `GET` / `POST` | `/purchasing/supplier-bills` | Vendor bills list / create |
+| `GET` / `POST` | `/purchasing/purchase-orders` | PO list / create with `CreatePurchaseOrderRequest` |
+| `GET` / `POST` | `/purchasing/goods-receipts` | GRN list / create with `CreateGoodsReceiptRequest` (posts to ledger) |
+| `GET` / `POST` | `/purchasing/supplier-bills` | Vendor bills list / create with `CreateSupplierBillRequest` |
 | `GET` | `/inventory` | Stock levels by warehouse/bin |
 | `GET` | `/inventory/ledger` | Immutable movement audit trail |
-| `GET` / `POST` | `/inventory/transfers` | Inter-warehouse transfers |
-| `GET` / `POST` | `/inventory/stock-counts` | Cycle/full stock counts |
-| `GET` / `POST` | `/inventory/adjustments` | Damage/shrinkage/audit adjustments |
+| `GET` / `POST` | `/inventory/transfers` | Inter-warehouse transfers; create body is `CreateStockTransferRequest` |
+| `GET` / `POST` | `/inventory/stock-counts` | Cycle/full stock counts; create body is `CreateStockCountRequest` |
+| `GET` / `POST` | `/inventory/adjustments` | Damage/shrinkage/audit adjustments; create body is `CreateStockAdjustmentRequest` |
 
 ## Sales, Billing & Operations (`src/services/sales.service.ts`, `reports.service.ts`)
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| `GET` / `POST` | `/sales/orders` | Customer orders list / create (reserves stock) |
-| `GET` | `/products?search=<barcode>` | Barcode scanner lookup |
-| `GET` / `POST` | `/billing/invoices` | GST invoices (tax calculation server-side) |
-| `GET` / `POST` | `/billing/payments` | Customer payment recording |
-| `GET` / `POST` | `/billing/credit-notes` | Credit notes linked to invoices/returns |
-| `GET` / `POST` | `/returns` | RMA & disposition |
+| `GET` / `POST` | `/sales/orders` | Customer orders; create body is `CreateSalesOrderRequest` (reserves stock) |
+| `GET` | `/products/lookup?code=<barcode-or-sku>` | Barcode scanner lookup |
+| `GET` / `POST` | `/billing/invoices` | GST invoices; create body is `CreateInvoiceRequest` (tax calculation server-side) |
+| `GET` / `POST` | `/billing/payments` | Customer payment recording; create body is `CreatePaymentRequest` |
+| `GET` / `POST` | `/billing/credit-notes` | Credit notes linked to invoices/returns; create body is `CreateCreditNoteRequest` |
+| `GET` / `POST` | `/returns` | RMA; create body is `CreateReturnRequest`, disposition is set during inspection |
 | `GET` | `/reports/dashboard` | Returns `DashboardReportData` |
 | `GET` | `/reports/activity` | Returns `ActivityItem[]` |
 | `GET` / `POST` | `/automation/rules` | Alert/automation rules |
@@ -83,7 +215,7 @@ All frontend API calls go through `src/services/api-client.ts` using:
 | `GET` | `/reports/export` | Query: `type=valuation\|low-stock\|sales\|gst\|ledger` (server CSV export) |
 | `GET` | `/organizations` | Organizations list for org switcher |
 | `POST` | `/organizations/switch` | Switches active tenant context |
-| `GET` / `POST` | `/settings/organization/invites` | Team member invite management (feeds `/accept-invite`) |
+| `GET` / `POST` | `/settings/organization/invites` | GET returns `OrganizationInvite[]`; POST accepts `InviteMemberRequest` (feeds `/accept-invite`) |
 
 ## Workflow Transitions & Detail Endpoints
 
@@ -105,7 +237,7 @@ All frontend API calls go through `src/services/api-client.ts` using:
 
 | Method | Path |
 | --- | --- |
-| `GET` | `/admin/overview` |
+| `GET` | `/admin/overview` — `AdminOverview` (`activeOrganizations`, `totalUsers`, `mrr`, `openTickets`) |
 | `GET` | `/admin/organizations` |
 | `GET` | `/admin/plans` |
 | `GET` | `/admin/subscriptions` |
@@ -122,7 +254,7 @@ All frontend API calls go through `src/services/api-client.ts` using:
 5. **Identifier Format**: Confirm whether entity IDs (`id`) are UUID strings or numeric IDs serialized as strings.
 6. **CSV Export Auth**: Confirm whether `GET /reports/export?type=...` works via browser download with cookies or requires a `fetch` blob download with Authorization headers.
 7. **Money & GST Precision**: Confirm whether currency values are returned as integer paise/cents or decimal INR numbers, and whether CGST/SGST/IGST breakdown fields are required on `/billing/invoices`.
-8. **Mutation Payloads**: Finalize exact request schemas for GRNs, purchase orders, sales orders, stock transfers, stock counts, adjustments, payments, credit notes, and returns before replacing `<PendingApiActionButton />` dialogs with full forms.
+8. **Mutation Payload Adoption**: The frontend DTOs above define the current proposed create payloads. Confirm that the backend adopts these field names and validation rules before replacing `<PendingApiActionButton />` dialogs with full forms.
 
 ## Product Module Review Questions & Dependencies (Confirm With Backend Developer)
 

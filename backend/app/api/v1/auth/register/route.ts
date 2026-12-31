@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import argon2 from "argon2";
 import prisma from "@/src/lib/prisma";
 import { corsHeaders, optionsResponse } from "@/src/lib/http/cors";
+import { apiErrorResponse, readJsonObject } from "@/src/lib/http/api-response";
 
 export function OPTIONS(request: NextRequest) {
   return optionsResponse(request.headers.get("origin"));
@@ -11,43 +12,53 @@ export async function POST(request: NextRequest) {
   const headers = corsHeaders(request.headers.get("origin"));
 
   try {
-    const body = await request.json();
+    const body = await readJsonObject(request);
 
-    const fullName = body.fullName?.trim();
-    const email = body.email?.trim().toLowerCase();
-    const password = body.password;
-    const organizationName = body.organizationName?.trim();
+    if (!body) {
+      return apiErrorResponse(
+        request,
+        400,
+        "Request body must be a valid JSON object.",
+        "INVALID_JSON"
+      );
+    }
+
+    const fullName =
+      typeof body.fullName === "string" ? body.fullName.trim() : "";
+    const email =
+      typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const organizationName =
+      typeof body.organizationName === "string"
+        ? body.organizationName.trim()
+        : "";
 
     if (!fullName || !email || !password || !organizationName) {
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "Full name, email, password, and organization name are required.",
-        },
-        { status: 400, headers }
+      return apiErrorResponse(
+        request,
+        400,
+        "Full name, email, password, and organization name are required.",
+        "VALIDATION_ERROR"
       );
     }
 
     if (password.length < 8) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Password must be at least 8 characters long.",
-        },
-        { status: 400, headers }
+      return apiErrorResponse(
+        request,
+        400,
+        "Password must be at least 8 characters long.",
+        "VALIDATION_ERROR"
       );
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Please enter a valid email address.",
-        },
-        { status: 400, headers }
+      return apiErrorResponse(
+        request,
+        400,
+        "Please enter a valid email address.",
+        "VALIDATION_ERROR"
       );
     }
 
@@ -56,12 +67,11 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "An account with this email already exists.",
-        },
-        { status: 409, headers }
+      return apiErrorResponse(
+        request,
+        409,
+        "An account with this email already exists.",
+        "EMAIL_ALREADY_REGISTERED"
       );
     }
 
@@ -111,12 +121,11 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Registration error:", error);
 
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Unable to register account. Please try again.",
-      },
-      { status: 500, headers }
+    return apiErrorResponse(
+      request,
+      500,
+      "Unable to register account. Please try again.",
+      "INTERNAL_ERROR"
     );
   }
 }

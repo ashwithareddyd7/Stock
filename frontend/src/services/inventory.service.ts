@@ -11,6 +11,9 @@ import { apiClient } from "@/services/api-client";
 import type { ApiResponse, QueryParams } from "@/types/common";
 import type {
   InventoryItem,
+  CreateStockAdjustmentRequest,
+  CreateStockCountRequest,
+  CreateStockTransferRequest,
   StockAdjustment,
   StockCountSession,
   StockLedgerEntry,
@@ -66,7 +69,7 @@ export const inventoryService = {
     return apiClient.get<ApiResponse<StockTransfer[]>>("/inventory/transfers");
   },
 
-  async createTransfer(payload: Record<string, unknown>): Promise<ApiResponse<StockTransfer>> {
+  async createTransfer(payload: CreateStockTransferRequest): Promise<ApiResponse<StockTransfer>> {
     return apiClient.post<ApiResponse<StockTransfer>>("/inventory/transfers", payload);
   },
 
@@ -85,7 +88,7 @@ export const inventoryService = {
     return apiClient.get<ApiResponse<StockCountSession[]>>("/inventory/stock-counts");
   },
 
-  async createStockCount(payload: Record<string, unknown>): Promise<ApiResponse<StockCountSession>> {
+  async createStockCount(payload: CreateStockCountRequest): Promise<ApiResponse<StockCountSession>> {
     return apiClient.post<ApiResponse<StockCountSession>>("/inventory/stock-counts", payload);
   },
 
@@ -100,7 +103,7 @@ export const inventoryService = {
     return apiClient.get<ApiResponse<StockAdjustment[]>>("/inventory/adjustments");
   },
 
-  async createAdjustment(payload: Record<string, unknown>): Promise<ApiResponse<StockAdjustment>> {
+  async createAdjustment(payload: CreateStockAdjustmentRequest): Promise<ApiResponse<StockAdjustment>> {
     return apiClient.post<ApiResponse<StockAdjustment>>("/inventory/adjustments", payload);
   },
 

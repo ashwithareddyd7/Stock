@@ -3,6 +3,7 @@ import prisma from "@/src/lib/prisma";
 import crypto from "crypto";
 import { sendPasswordResetEmail } from "@/src/lib/email/mailer";
 import { corsHeaders, optionsResponse } from "@/src/lib/http/cors";
+import { apiErrorResponse, readJsonObject } from "@/src/lib/http/api-response";
 
 export function OPTIONS(request: NextRequest) {
   return optionsResponse(request.headers.get("origin"));
@@ -12,13 +13,26 @@ export async function POST(request: NextRequest) {
   const headers = corsHeaders(request.headers.get("origin"));
 
   try {
-    const body = await request.json();
-    const email = body.email?.trim().toLowerCase();
+    const body = await readJsonObject(request);
+
+    if (!body) {
+      return apiErrorResponse(
+        request,
+        400,
+        "Request body must be a valid JSON object.",
+        "INVALID_JSON"
+      );
+    }
+
+    const email =
+      typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
 
     if (!email) {
-      return NextResponse.json(
-        { success: false, message: "Email is required." },
-        { status: 400, headers }
+      return apiErrorResponse(
+        request,
+        400,
+        "Email is required.",
+        "VALIDATION_ERROR"
       );
     }
 
@@ -59,9 +73,11 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Forgot password error:", error);
 
-    return NextResponse.json(
-      { success: false, message: "Unable to process request." },
-      { status: 500, headers }
+    return apiErrorResponse(
+      request,
+      500,
+      "Unable to process request.",
+      "INTERNAL_ERROR"
     );
   }
 }

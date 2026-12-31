@@ -1,18 +1,6 @@
-import type { CreditNote, PaymentRecord } from "@/types/operations";
+import type { CreditNote, InvoiceRow, PaymentRecord } from "@/types/operations";
 
-export interface MockInvoiceRow {
-  id: string;
-  invoiceNo: string;
-  customer: string;
-  gstin: string;
-  taxable: number;
-  gst: number;
-  total: number;
-  dueDate: string;
-  status: "paid" | "issued" | "overdue" | "cancelled";
-}
-
-export const MOCK_INVOICES: MockInvoiceRow[] = [
+export const MOCK_INVOICES: InvoiceRow[] = [
   {
     id: "inv-1",
     invoiceNo: "INV-2026-0872",

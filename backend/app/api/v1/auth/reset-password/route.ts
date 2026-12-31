@@ -4,6 +4,7 @@ import prisma from "@/src/lib/prisma";
 import argon2 from "argon2";
 import crypto from "crypto";
 import { corsHeaders, optionsResponse } from "@/src/lib/http/cors";
+import { apiErrorResponse, readJsonObject } from "@/src/lib/http/api-response";
 
 export function OPTIONS(request: NextRequest) {
   return optionsResponse(request.headers.get("origin"));
@@ -13,28 +14,36 @@ export async function POST(request: NextRequest) {
   const headers = corsHeaders(request.headers.get("origin"));
 
   try {
-    const body = await request.json();
+    const body = await readJsonObject(request);
 
-    const token = body.token;
-    const newPassword = body.newPassword;
+    if (!body) {
+      return apiErrorResponse(
+        request,
+        400,
+        "Request body must be a valid JSON object.",
+        "INVALID_JSON"
+      );
+    }
+
+    const token = typeof body.token === "string" ? body.token : "";
+    const newPassword =
+      typeof body.newPassword === "string" ? body.newPassword : "";
 
     if (!token || !newPassword) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Token and new password are required.",
-        },
-        { status: 400, headers }
+      return apiErrorResponse(
+        request,
+        400,
+        "Token and new password are required.",
+        "VALIDATION_ERROR"
       );
     }
 
     if (newPassword.length < 8) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Password must be at least 8 characters.",
-        },
-        { status: 400, headers }
+      return apiErrorResponse(
+        request,
+        400,
+        "Password must be at least 8 characters.",
+        "VALIDATION_ERROR"
       );
     }
 
@@ -52,12 +61,11 @@ export async function POST(request: NextRequest) {
       resetToken.used ||
       resetToken.expiresAt < new Date()
     ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid or expired reset token.",
-        },
-        { status: 400, headers }
+      return apiErrorResponse(
+        request,
+        400,
+        "Invalid or expired reset token.",
+        "INVALID_RESET_TOKEN"
       );
     }
 
@@ -84,12 +92,11 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Reset password error:", error);
 
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Unable to reset password.",
-      },
-      { status: 500, headers }
+    return apiErrorResponse(
+      request,
+      500,
+      "Unable to reset password.",
+      "INTERNAL_ERROR"
     );
   }
 }

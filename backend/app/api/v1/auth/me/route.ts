@@ -1,19 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { jwtVerify } from "jose";
+import { errors as joseErrors, jwtVerify } from "jose";
 import prisma from "@/src/lib/prisma";
+import { SESSION_COOKIE_NAME, getJwtSecret } from "@/src/lib/auth/session";
 import { corsHeaders, optionsResponse } from "@/src/lib/http/cors";
-
-const COOKIE_NAME = "inventory_session";
-
-function getJwtSecret() {
-  const secret = process.env.JWT_SECRET;
-
-  if (!secret || secret.length < 32) {
-    throw new Error("JWT_SECRET must be set to at least 32 characters.");
-  }
-
-  return new TextEncoder().encode(secret);
-}
+import { apiErrorResponse } from "@/src/lib/http/api-response";
 
 export function OPTIONS(request: NextRequest) {
   return optionsResponse(request.headers.get("origin"));
@@ -23,15 +13,14 @@ export async function GET(request: NextRequest) {
   const headers = corsHeaders(request.headers.get("origin"));
 
   try {
-    const token = request.cookies.get(COOKIE_NAME)?.value;
+    const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
 
     if (!token) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Not authenticated.",
-        },
-        { status: 401, headers }
+      return apiErrorResponse(
+        request,
+        401,
+        "Not authenticated.",
+        "UNAUTHENTICATED"
       );
     }
 
@@ -40,12 +29,11 @@ export async function GET(request: NextRequest) {
     });
 
     if (!payload.sub) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid session.",
-        },
-        { status: 401, headers }
+      return apiErrorResponse(
+        request,
+        401,
+        "Invalid session.",
+        "INVALID_SESSION"
       );
     }
 
@@ -66,12 +54,11 @@ export async function GET(request: NextRequest) {
     });
 
     if (!user) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "User not found.",
-        },
-        { status: 401, headers }
+      return apiErrorResponse(
+        request,
+        401,
+        "User not found.",
+        "INVALID_SESSION"
       );
     }
 
@@ -86,13 +73,23 @@ export async function GET(request: NextRequest) {
         organizationName: user.organization?.name ?? null,
       },
     }, { headers });
-  } catch {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Invalid or expired session.",
-      },
-      { status: 401, headers }
+  } catch (error) {
+    if (error instanceof joseErrors.JOSEError) {
+      return apiErrorResponse(
+        request,
+        401,
+        "Invalid or expired session.",
+        "INVALID_SESSION"
+      );
+    }
+
+    console.error("Session lookup error:", error);
+
+    return apiErrorResponse(
+      request,
+      500,
+      "Unable to verify session.",
+      "INTERNAL_ERROR"
     );
   }
 }

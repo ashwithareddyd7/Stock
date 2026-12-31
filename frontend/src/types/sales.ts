@@ -19,6 +19,17 @@ export interface SalesOrder {
   orderDate: string;
 }
 
+export interface CreateSalesOrderItemRequest {
+  productId: string;
+  quantity: number;
+}
+
+export interface CreateSalesOrderRequest {
+  customerId: string;
+  warehouseId: string;
+  items: CreateSalesOrderItemRequest[];
+}
+
 export interface Invoice {
   id: string;
   invoiceNo: string;
@@ -42,6 +53,19 @@ export interface PurchaseOrder {
   totalAmount: number;
   status: "draft" | "sent" | "partial" | "received" | "cancelled";
   expectedDate: string;
+}
+
+export interface CreatePurchaseOrderItemRequest {
+  productId: string;
+  quantity: number;
+  unitCost: number;
+}
+
+export interface CreatePurchaseOrderRequest {
+  supplierId: string;
+  warehouseId: string;
+  expectedDate: string;
+  items: CreatePurchaseOrderItemRequest[];
 }
 
 export interface DashboardSalesPoint {

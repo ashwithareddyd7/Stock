@@ -8,6 +8,10 @@ import { apiClient } from "@/services/api-client";
 import type { ApiResponse } from "@/types/common";
 import type {
   AutomationRule,
+  CreateReturnRequest,
+  InviteMemberRequest,
+  InviteMemberResponse,
+  OrganizationInvite,
   NotificationItem,
   OrganizationSettings,
   ReturnRecord,
@@ -21,7 +25,7 @@ export const operationsService = {
     return apiClient.get<ApiResponse<ReturnRecord[]>>("/returns");
   },
 
-  async createReturn(payload: Record<string, unknown>): Promise<ApiResponse<ReturnRecord>> {
+  async createReturn(payload: CreateReturnRequest): Promise<ApiResponse<ReturnRecord>> {
     return apiClient.post<ApiResponse<ReturnRecord>>("/returns", payload);
   },
 
@@ -56,6 +60,13 @@ export const operationsService = {
       return { success: true, data: MOCK_NOTIFICATIONS };
     }
     return apiClient.get<ApiResponse<NotificationItem[]>>("/notifications");
+  },
+
+  async listInvites(): Promise<ApiResponse<OrganizationInvite[]>> {
+    if (USE_MOCK_DATA) {
+      return { success: true, data: [] };
+    }
+    return apiClient.get<ApiResponse<OrganizationInvite[]>>("/settings/organization/invites");
   },
 
   async markNotificationRead(id: string): Promise<ApiResponse<NotificationItem>> {
@@ -95,7 +106,7 @@ export const operationsService = {
     return apiClient.patch<ApiResponse<OrganizationSettings>>("/settings/organization", payload);
   },
 
-  async inviteMember(payload: { email: string; role: string }): Promise<ApiResponse<{ message: string }>> {
-    return apiClient.post<ApiResponse<{ message: string }>>("/settings/organization/invites", payload);
+  async inviteMember(payload: InviteMemberRequest): Promise<ApiResponse<InviteMemberResponse>> {
+    return apiClient.post<ApiResponse<InviteMemberResponse>>("/settings/organization/invites", payload);
   },
 };

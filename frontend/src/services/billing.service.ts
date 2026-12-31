@@ -3,28 +3,34 @@ import {
   MOCK_CREDIT_NOTES,
   MOCK_INVOICES,
   MOCK_PAYMENTS,
-  type MockInvoiceRow,
 } from "@/mock-data/billing";
 import { apiClient } from "@/services/api-client";
 import type { ApiResponse, QueryParams } from "@/types/common";
-import type { CreditNote, PaymentRecord } from "@/types/operations";
+import type {
+  CreateCreditNoteRequest,
+  CreateInvoiceRequest,
+  CreatePaymentRequest,
+  CreditNote,
+  InvoiceRow,
+  PaymentRecord,
+} from "@/types/operations";
 
 export const billingService = {
-  async listInvoices(params?: QueryParams): Promise<ApiResponse<MockInvoiceRow[]>> {
+  async listInvoices(params?: QueryParams): Promise<ApiResponse<InvoiceRow[]>> {
     if (USE_MOCK_DATA) {
       return { success: true, data: MOCK_INVOICES };
     }
-    return apiClient.get<ApiResponse<MockInvoiceRow[]>>("/billing/invoices", {
+    return apiClient.get<ApiResponse<InvoiceRow[]>>("/billing/invoices", {
       params: params as Record<string, string | number | undefined>,
     });
   },
 
-  async createInvoice(payload: Record<string, unknown>): Promise<ApiResponse<MockInvoiceRow>> {
-    return apiClient.post<ApiResponse<MockInvoiceRow>>("/billing/invoices", payload);
+  async createInvoice(payload: CreateInvoiceRequest): Promise<ApiResponse<InvoiceRow>> {
+    return apiClient.post<ApiResponse<InvoiceRow>>("/billing/invoices", payload);
   },
 
-  async cancelInvoice(id: string, reason?: string): Promise<ApiResponse<MockInvoiceRow>> {
-    return apiClient.post<ApiResponse<MockInvoiceRow>>(`/billing/invoices/${id}/cancel`, { reason });
+  async cancelInvoice(id: string, reason?: string): Promise<ApiResponse<InvoiceRow>> {
+    return apiClient.post<ApiResponse<InvoiceRow>>(`/billing/invoices/${id}/cancel`, { reason });
   },
 
   async listPayments(): Promise<ApiResponse<PaymentRecord[]>> {
@@ -34,7 +40,7 @@ export const billingService = {
     return apiClient.get<ApiResponse<PaymentRecord[]>>("/billing/payments");
   },
 
-  async createPayment(payload: Record<string, unknown>): Promise<ApiResponse<PaymentRecord>> {
+  async createPayment(payload: CreatePaymentRequest): Promise<ApiResponse<PaymentRecord>> {
     return apiClient.post<ApiResponse<PaymentRecord>>("/billing/payments", payload);
   },
 
@@ -45,7 +51,7 @@ export const billingService = {
     return apiClient.get<ApiResponse<CreditNote[]>>("/billing/credit-notes");
   },
 
-  async createCreditNote(payload: Record<string, unknown>): Promise<ApiResponse<CreditNote>> {
+  async createCreditNote(payload: CreateCreditNoteRequest): Promise<ApiResponse<CreditNote>> {
     return apiClient.post<ApiResponse<CreditNote>>("/billing/credit-notes", payload);
   },
 };

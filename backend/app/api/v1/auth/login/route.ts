@@ -4,19 +4,9 @@ import { NextRequest, NextResponse } from "next/server";
 import argon2 from "argon2";
 import { SignJWT } from "jose";
 import prisma from "@/src/lib/prisma";
+import { SESSION_COOKIE_NAME, getJwtSecret } from "@/src/lib/auth/session";
 import { corsHeaders, optionsResponse } from "@/src/lib/http/cors";
-
-const COOKIE_NAME = "inventory_session";
-
-function getJwtSecret() {
-  const secret = process.env.JWT_SECRET;
-
-  if (!secret || secret.length < 32) {
-    throw new Error("JWT_SECRET must be set to at least 32 characters.");
-  }
-
-  return new TextEncoder().encode(secret);
-}
+import { apiErrorResponse, readJsonObject } from "@/src/lib/http/api-response";
 
 export async function OPTIONS(request: NextRequest) {
   return optionsResponse(request.headers.get("origin"));
@@ -26,18 +16,37 @@ export async function POST(request: NextRequest) {
   const headers = corsHeaders(request.headers.get("origin"));
 
   try {
-    const body = await request.json();
+    const body = await readJsonObject(request);
 
-    const email = body.email?.trim().toLowerCase();
-    const password = body.password;
+    if (!body) {
+      return apiErrorResponse(
+        request,
+        400,
+        "Request body must be a valid JSON object.",
+        "INVALID_JSON"
+      );
+    }
+
+    const email =
+      typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const rememberMe = body.rememberMe;
+
+    if (rememberMe !== undefined && typeof rememberMe !== "boolean") {
+      return apiErrorResponse(
+        request,
+        400,
+        "Remember me must be a boolean.",
+        "VALIDATION_ERROR"
+      );
+    }
 
     if (!email || !password) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Email and password are required.",
-        },
-        { status: 400, headers }
+      return apiErrorResponse(
+        request,
+        400,
+        "Email and password are required.",
+        "VALIDATION_ERROR"
       );
     }
 
@@ -49,15 +58,16 @@ export async function POST(request: NextRequest) {
     });
 
     if (!user || !(await argon2.verify(user.passwordHash, password))) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid email or password.",
-        },
-        { status: 401, headers }
+      return apiErrorResponse(
+        request,
+        401,
+        "Invalid email or password.",
+        "INVALID_CREDENTIALS"
       );
     }
 
+    const sessionDays = rememberMe === true ? 30 : 7;
+    const sessionSeconds = sessionDays * 24 * 60 * 60;
     const token = await new SignJWT({
       userId: user.id,
       role: user.role,
@@ -65,7 +75,7 @@ export async function POST(request: NextRequest) {
     })
       .setProtectedHeader({ alg: "HS256" })
       .setIssuedAt()
-      .setExpirationTime("7d")
+      .setExpirationTime(`${sessionDays}d`)
       .setSubject(user.id)
       .sign(getJwtSecret());
 
@@ -85,24 +95,23 @@ export async function POST(request: NextRequest) {
       { headers }
     );
 
-    response.cookies.set(COOKIE_NAME, token, {
+    response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: sessionSeconds,
     });
 
     return response;
   } catch (error) {
     console.error("Login error:", error);
 
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Unable to login. Please try again.",
-      },
-      { status: 500, headers }
+    return apiErrorResponse(
+      request,
+      500,
+      "Unable to login. Please try again.",
+      "INTERNAL_ERROR"
     );
   }
 }

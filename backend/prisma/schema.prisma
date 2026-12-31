@@ -14,13 +14,71 @@ enum Role {
   platform_admin
 }
 
+enum OrganizationRole {
+  owner
+  admin
+  manager
+  staff
+}
+
+enum OrganizationInviteStatus {
+  pending
+  accepted
+  expired
+  revoked
+}
+
+enum NotificationType {
+  alert
+  info
+}
+
+enum CategoryStatus {
+  active
+  inactive
+}
+
+enum SupplierStatus {
+  active
+  review
+  inactive
+}
+
+enum CustomerStatus {
+  active
+  hold
+  inactive
+}
+
+enum WarehouseStatus {
+  active
+  maintenance
+  inactive
+}
+
+enum ProductStatus {
+  active
+  low_stock
+  out_of_stock
+  archived
+}
+
 model Organization {
-  id         String      @id @default(uuid())
-  name       String
-  createdAt  DateTime    @default(now())
-  warehouses Warehouse[]
-  products   Product[]
-  users      User[]
+  id            String               @id @default(uuid())
+  name          String
+  gstin         String               @default("")
+  currency      String               @default("INR")
+  plan          String               @default("Starter")
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @default(now()) @updatedAt
+  warehouses    Warehouse[]
+  products      Product[]
+  users         User[]
+  invites       OrganizationInvite[]
+  notifications Notification[]
+  categories    Category[]
+  suppliers     Supplier[]
+  customers     Customer[]
 }
 
 model User {
@@ -30,31 +88,157 @@ model User {
   passwordHash        String
   role                Role                 @default(staff)
   organizationId      String?
-  organization        Organization?        @relation(fields: [organizationId], references: [id])
+  organization        Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   passwordResetTokens PasswordResetToken[]
+  notifications       Notification[]
+
+  @@index([organizationId])
 }
 
 model Warehouse {
-  id             String       @id @default(uuid())
-  name           String
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  createdAt      DateTime     @default(now())
+  id                 String          @id @default(uuid())
+  code               String          @default("")
+  name               String
+  city               String          @default("")
+  state              String          @default("")
+  manager            String          @default("")
+  totalSkus          Int             @default(0)
+  utilizationPercent Float           @default(0)
+  status             WarehouseStatus @default(active)
+  organizationId     String
+  organization       Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @default(now()) @updatedAt
 
   @@unique([organizationId, name])
+  @@index([organizationId])
+  @@index([code])
+  @@index([organizationId, code])
 }
 
 model Product {
-  id             String       @id @default(uuid())
+  id             String        @id @default(uuid())
   name           String
   sku            String
+  barcode        String?
+  categoryId     String?
+  unit           String        @default("each")
+  costPrice      Decimal       @default(0) @db.Decimal(12, 2)
+  sellingPrice   Decimal       @default(0) @db.Decimal(12, 2)
+  gstRate        Decimal       @default(0) @db.Decimal(5, 2)
+  hsnCode        String?
+  imageUrl       String?
+  onHand         Int           @default(0)
+  reserved       Int           @default(0)
+  available      Int           @default(0)
+  reorderLevel   Int           @default(0)
+  warehouseName  String        @default("Unassigned")
+  supplierId     String?
+  status         ProductStatus @default(active)
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  createdAt      DateTime     @default(now())
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  category       Category?     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  supplier       Supplier?     @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
 
   @@unique([organizationId, sku])
+  @@index([organizationId])
+  @@index([sku])
+  @@index([barcode])
+  @@index([organizationId, barcode])
+  @@index([categoryId])
+  @@index([supplierId])
+}
+
+model Category {
+  id             String         @id @default(uuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  code           String
+  description    String         @default("")
+  status         CategoryStatus @default(active)
+  products       Product[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @default(now()) @updatedAt
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+  @@index([code])
+}
+
+model Supplier {
+  id             String         @id @default(uuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  contact        String         @default("")
+  email          String         @default("")
+  gstin          String         @default("")
+  leadTime       String         @default("")
+  status         SupplierStatus @default(active)
+  products       Product[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @default(now()) @updatedAt
+
+  @@index([organizationId])
+  @@index([email])
+  @@index([organizationId, email])
+}
+
+model Customer {
+  id             String         @id @default(uuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  city           String         @default("")
+  gstin          String         @default("")
+  creditLimit    Decimal        @default(0) @db.Decimal(12, 2)
+  status         CustomerStatus @default(active)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @default(now()) @updatedAt
+
+  @@index([organizationId])
+  @@index([gstin])
+}
+
+model OrganizationInvite {
+  id             String                   @id @default(uuid())
+  organizationId String
+  organization   Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           OrganizationRole         @default(staff)
+  tokenHash      String                   @unique
+  status         OrganizationInviteStatus @default(pending)
+  expiresAt      DateTime
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @default(now()) @updatedAt
+
+  @@index([organizationId])
+  @@index([email])
+  @@index([organizationId, email, status])
+}
+
+model Notification {
+  id             String           @id @default(uuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  title          String
+  description    String           @default("")
+  href           String           @default("")
+  type           NotificationType @default(info)
+  read           Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([organizationId, createdAt])
+  @@index([userId, read])
 }
 
 model PasswordResetToken {
@@ -66,4 +250,7 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }

@@ -1,0 +1,332 @@
+# Backend Implementation Checklist
+
+## Required configuration and cross-cutting requirements
+
+Configure these variables in `backend/.env` without committing secret values:
+
+- `DATABASE_URL`
+- `JWT_SECRET`
+- `FRONTEND_URL`
+- `BREVO_SMTP_HOST`
+- `BREVO_SMTP_PORT`
+- `BREVO_SMTP_USER`
+- `BREVO_SMTP_KEY`
+- `EMAIL_FROM`
+
+**CORS is required on every endpoint below:** export an `OPTIONS` handler that returns `optionsResponse(request.headers.get("origin"))`. Attach `corsHeaders(request.headers.get("origin"))` to every success and error response. Import both helpers from `backend/src/lib/http/cors.ts`.
+
+Unless noted otherwise, successful JSON responses use `{ "success": true, "data": <expected shape>, "message"?: string }`. Return non-2xx errors as `{ "status": number, "message": string, "code"?: string, "details"?: Record<string, string[]> }`. List response types below are plain arrays except the paginated products list.
+
+## Phase 1: Auth & Core Setup
+
+- [ ] **POST `/api/v1/auth/login`**
+  - Request: `{ email: string, password: string, rememberMe?: boolean }`
+  - Response: `{ success: true, data: UserProfile }`
+- [ ] **POST `/api/v1/auth/register`**
+  - Request: `{ fullName: string, organizationName: string, email: string, password: string }`
+  - Response: `{ success: true, data: { message: string } }`
+- [ ] **POST `/api/v1/auth/logout`**
+  - Request: no body.
+  - Response: `204 No Content`
+- [ ] **POST `/api/v1/auth/forgot-password`**
+  - Request: `{ email: string }`
+  - Response: `{ success: true, data: { message: string } }`
+- [ ] **POST `/api/v1/auth/reset-password`**
+  - Request: `{ token: string, newPassword: string }`
+  - Response: `{ success: true, data: { message: string } }`
+- [ ] **POST `/api/v1/auth/accept-invite`**
+  - Request: `{ token: string, fullName: string, password: string }`
+  - Response: `{ success: true, data: { message: string } }`
+- [ ] **GET `/api/v1/auth/me`**
+  - Request: no body.
+  - Response: `{ success: true, data: UserProfile }`; `organizationName` can be `null`.
+- [ ] **GET `/api/v1/organizations`**
+  - Request: no body.
+  - Response: `{ success: true, data: OrganizationOption[] }`
+- [ ] **POST `/api/v1/organizations/switch`**
+  - Request: `{ organizationId: string }`
+  - Response: `{ success: true, data: { activeOrganizationId: string } }`
+- [ ] **GET `/api/v1/settings/organization`**
+  - Request: no body.
+  - Response: `{ success: true, data: OrganizationSettings }`
+- [ ] **PATCH `/api/v1/settings/organization`**
+  - Request: partial `{ name?: string, gstin?: string, currency?: string }`; current UI sends `name` and `gstin`.
+  - Response: `{ success: true, data: OrganizationSettings }`
+- [ ] **GET `/api/v1/notifications`**
+  - Request: no body.
+  - Response: `{ success: true, data: NotificationItem[] }`
+- [ ] **PATCH `/api/v1/notifications/{id}/read`**
+  - Request: no body.
+  - Response: `{ success: true, data: NotificationItem }`
+- [ ] **GET `/api/v1/settings/organization/invites`**
+  - Request: no body.
+  - Response: `{ success: true, data: OrganizationInvite[] }`
+- [ ] **POST `/api/v1/settings/organization/invites`**
+  - Request: `{ email: string, role: "owner" | "admin" | "manager" | "staff" }`
+  - Response: `{ success: true, data: { message: string } }`
+
+> Organization creation via `POST /api/v1/organizations` is not defined by the current contract or service. Registration already accepts `organizationName`; confirm before adding a separate create-organization route.
+
+## Phase 2: Dashboard, Catalog & Master Data
+
+- [ ] **GET `/api/v1/reports/dashboard`**
+  - Request: no body.
+  - Response: `{ success: true, data: DashboardReportData }`
+- [ ] **GET `/api/v1/reports/activity`**
+  - Request: no body.
+  - Response: `{ success: true, data: ActivityItem[] }`
+- [ ] **GET `/api/v1/reports/export?type={type}`**
+  - Query: `type` is `valuation`, `low-stock`, `sales`, `gst`, or `ledger`.
+  - Response: downloadable CSV (not a JSON envelope).
+- [ ] **GET `/api/v1/products`**
+  - Query: optional `page`, `pageSize`, `search`, `status`, `sortBy`, `sortOrder`.
+  - Response: `{ success: true, data: { items: Product[], meta: { page, pageSize, totalItems, totalPages } } }`
+- [ ] **GET `/api/v1/products/low-stock`**
+  - Request: no body.
+  - Response: `{ success: true, data: Product[] }`
+- [ ] **GET `/api/v1/products/lookup?code={barcode-or-sku}`**
+  - Query: required `code`.
+  - Response: `{ success: true, data: Product | null }`
+- [ ] **POST `/api/v1/products`**
+  - Request (`CreateProductPayload`): `{ sku, barcode?, name, categoryId, unit, costPrice, sellingPrice, gstRate, hsnCode?, reorderLevel, imageUrl? }`
+  - Response: `{ success: true, data: Product }`
+- [ ] **GET `/api/v1/products/{id}`**
+  - Request: path `id`.
+  - Response: `{ success: true, data: Product }`
+- [ ] **PATCH `/api/v1/products/{id}`**
+  - Request: path `id`; partial `CreateProductPayload` fields and optional `status`.
+  - Response: `{ success: true, data: Product }`
+- [ ] **DELETE `/api/v1/products/{id}`**
+  - Request: path `id`.
+  - Response: `204 No Content`; return a structured conflict if the product cannot be deleted.
+- [ ] **GET `/api/v1/categories`**
+  - Request: no body.
+  - Response: `{ success: true, data: ProductCategory[] }`
+- [ ] **POST `/api/v1/categories`**
+  - Request: `{ name, code, description, status }`
+  - Response: `{ success: true, data: ProductCategory }`
+- [ ] **PATCH `/api/v1/categories/{id}`**
+  - Request: path `id`; partial `{ name, code, description, status }`.
+  - Response: `{ success: true, data: ProductCategory }`
+- [ ] **DELETE `/api/v1/categories/{id}`**
+  - Request: path `id`.
+  - Response: `204 No Content`; return a structured conflict if the category is in use.
+- [ ] **GET `/api/v1/warehouses`**
+  - Request: no body.
+  - Response: `{ success: true, data: Warehouse[] }`
+- [ ] **POST `/api/v1/warehouses`**
+  - Request: `{ code, name, city, state, manager, status }`
+  - Response: `{ success: true, data: Warehouse }`
+- [ ] **PATCH `/api/v1/warehouses/{id}`**
+  - Request: path `id`; partial `{ code, name, city, state, manager, status }`.
+  - Response: `{ success: true, data: Warehouse }`
+- [ ] **DELETE `/api/v1/warehouses/{id}`**
+  - Request: path `id`.
+  - Response: `204 No Content`
+- [ ] **GET `/api/v1/suppliers`**
+  - Query: optional `page`, `pageSize`, `search`, `sortBy`, `sortOrder`, `status`.
+  - Response: `{ success: true, data: Supplier[] }`
+- [ ] **POST `/api/v1/suppliers`**
+  - Request: `{ name, contact, email, gstin, leadTime, status }`
+  - Response: `{ success: true, data: Supplier }`
+- [ ] **PATCH `/api/v1/suppliers/{id}`**
+  - Request: path `id`; partial supplier fields.
+  - Response: `{ success: true, data: Supplier }`
+- [ ] **DELETE `/api/v1/suppliers/{id}`**
+  - Request: path `id`.
+  - Response: `204 No Content`
+- [ ] **GET `/api/v1/customers`**
+  - Query: optional `page`, `pageSize`, `search`, `sortBy`, `sortOrder`, `status`.
+  - Response: `{ success: true, data: Customer[] }`
+- [ ] **POST `/api/v1/customers`**
+  - Request: `{ name, city, gstin, creditLimit, status }`
+  - Response: `{ success: true, data: Customer }`
+- [ ] **PATCH `/api/v1/customers/{id}`**
+  - Request: path `id`; partial customer fields.
+  - Response: `{ success: true, data: Customer }`
+- [ ] **DELETE `/api/v1/customers/{id}`**
+  - Request: path `id`.
+  - Response: `204 No Content`
+
+## Phase 3: Inventory, Sales, Purchasing & Billing
+
+- [ ] **GET `/api/v1/inventory`**
+  - Query: optional `page`, `pageSize`, `search`, `sortBy`, `sortOrder`, `status`.
+  - Response: `{ success: true, data: InventoryItem[] }`
+- [ ] **GET `/api/v1/inventory/ledger`**
+  - Query: optional `page`, `pageSize`, `search`, `sortBy`, `sortOrder`, `status`.
+  - Response: `{ success: true, data: StockLedgerEntry[] }`
+- [ ] **GET `/api/v1/inventory/transfers`**
+  - Request: no body.
+  - Response: `{ success: true, data: StockTransfer[] }`
+- [ ] **POST `/api/v1/inventory/transfers`**
+  - Request (`CreateStockTransferRequest`): `{ fromWarehouseId, toWarehouseId, scheduledDate, items: [{ productId, quantity }] }`
+  - Response: `{ success: true, data: StockTransfer }`
+- [ ] **POST `/api/v1/inventory/transfers/{id}/dispatch`**
+  - Request: path `id`; no body.
+  - Response: `{ success: true, data: StockTransfer }`
+- [ ] **POST `/api/v1/inventory/transfers/{id}/receive`**
+  - Request: path `id`; no body.
+  - Response: `{ success: true, data: StockTransfer }`
+- [ ] **GET `/api/v1/inventory/stock-counts`**
+  - Request: no body.
+  - Response: `{ success: true, data: StockCountSession[] }`
+- [ ] **POST `/api/v1/inventory/stock-counts`**
+  - Request (`CreateStockCountRequest`): `{ warehouseId, scheduledDate, assignedTo?, scope: "full" }`, or `"cycle"` with `productIds`, or `"category"` with `categoryId`.
+  - Response: `{ success: true, data: StockCountSession }`
+- [ ] **POST `/api/v1/inventory/stock-counts/{id}/complete`**
+  - Request: path `id`; no body.
+  - Response: `{ success: true, data: StockCountSession }`
+- [ ] **GET `/api/v1/inventory/adjustments`**
+  - Request: no body.
+  - Response: `{ success: true, data: StockAdjustment[] }`
+- [ ] **POST `/api/v1/inventory/adjustments`**
+  - Request (`CreateStockAdjustmentRequest`): `{ warehouseId, productId, reason, quantityChange, notes? }`; reason is `damaged | expired | found | shrinkage | audit_correction`.
+  - Response: `{ success: true, data: StockAdjustment }`
+- [ ] **POST `/api/v1/inventory/adjustments/{id}/approve`**
+  - Request: path `id`; no body.
+  - Response: `{ success: true, data: StockAdjustment }`
+- [ ] **POST `/api/v1/inventory/adjustments/{id}/reject`**
+  - Request: path `id`; `{ reason?: string }`.
+  - Response: `{ success: true, data: StockAdjustment }`
+- [ ] **GET `/api/v1/sales/orders`**
+  - Query: optional `page`, `pageSize`, `search`, `sortBy`, `sortOrder`, `status`.
+  - Response: `{ success: true, data: SalesOrder[] }`
+- [ ] **POST `/api/v1/sales/orders`**
+  - Request (`CreateSalesOrderRequest`): `{ customerId, warehouseId, items: [{ productId, quantity }] }`.
+  - Response: `{ success: true, data: SalesOrder }`; resolve prices and totals server-side and reserve stock.
+- [ ] **POST `/api/v1/sales/orders/{id}/confirm`**
+  - Request: path `id`; no body.
+  - Response: `{ success: true, data: SalesOrder }`
+- [ ] **POST `/api/v1/sales/orders/{id}/dispatch`**
+  - Request: path `id`; no body.
+  - Response: `{ success: true, data: SalesOrder }`
+- [ ] **POST `/api/v1/sales/orders/{id}/cancel`**
+  - Request: path `id`; `{ reason?: string }`.
+  - Response: `{ success: true, data: SalesOrder }`
+- [ ] **GET `/api/v1/purchasing/purchase-orders`**
+  - Query: optional `page`, `pageSize`, `search`, `sortBy`, `sortOrder`, `status`.
+  - Response: `{ success: true, data: PurchaseOrder[] }`
+- [ ] **POST `/api/v1/purchasing/purchase-orders`**
+  - Request (`CreatePurchaseOrderRequest`): `{ supplierId, warehouseId, expectedDate, items: [{ productId, quantity, unitCost }] }`.
+  - Response: `{ success: true, data: PurchaseOrder }`
+- [ ] **POST `/api/v1/purchasing/purchase-orders/{id}/send`**
+  - Request: path `id`; no body.
+  - Response: `{ success: true, data: PurchaseOrder }`
+- [ ] **GET `/api/v1/purchasing/goods-receipts`**
+  - Request: no body.
+  - Response: `{ success: true, data: GoodsReceipt[] }`
+- [ ] **POST `/api/v1/purchasing/goods-receipts`**
+  - Request (`CreateGoodsReceiptRequest`): `{ purchaseOrderId, date, items: [{ productId, receivedQty }] }`.
+  - Response: `{ success: true, data: GoodsReceipt }`; post the receipt to the inventory ledger.
+- [ ] **GET `/api/v1/purchasing/supplier-bills`**
+  - Request: no body.
+  - Response: `{ success: true, data: SupplierBill[] }`
+- [ ] **POST `/api/v1/purchasing/supplier-bills`**
+  - Request (`CreateSupplierBillRequest`): `{ supplierId, purchaseOrderId?, billNo, amount, dueDate }`.
+  - Response: `{ success: true, data: SupplierBill }`
+- [ ] **GET `/api/v1/billing/invoices`**
+  - Query: optional `page`, `pageSize`, `search`, `sortBy`, `sortOrder`, `status`.
+  - Response: `{ success: true, data: InvoiceRow[] }`
+- [ ] **POST `/api/v1/billing/invoices`**
+  - Request (`CreateInvoiceRequest`): `{ salesOrderId, dueDate }`.
+  - Response: `{ success: true, data: InvoiceRow }`; calculate GST and totals server-side.
+- [ ] **POST `/api/v1/billing/invoices/{id}/cancel`**
+  - Request: path `id`; `{ reason?: string }`.
+  - Response: `{ success: true, data: InvoiceRow }`
+- [ ] **GET `/api/v1/billing/payments`**
+  - Request: no body.
+  - Response: `{ success: true, data: PaymentRecord[] }`
+- [ ] **POST `/api/v1/billing/payments`**
+  - Request (`CreatePaymentRequest`): `{ invoiceId, method, amount, date }`.
+  - Response: `{ success: true, data: PaymentRecord }`
+- [ ] **GET `/api/v1/billing/credit-notes`**
+  - Request: no body.
+  - Response: `{ success: true, data: CreditNote[] }`
+- [ ] **POST `/api/v1/billing/credit-notes`**
+  - Request (`CreateCreditNoteRequest`): `{ invoiceId, reason, amount }`.
+  - Response: `{ success: true, data: CreditNote }`
+- [ ] **GET `/api/v1/returns`**
+  - Request: no body.
+  - Response: `{ success: true, data: ReturnRecord[] }`
+- [ ] **POST `/api/v1/returns`**
+  - Request (`CreateReturnRequest`): `{ orderId, reason, items: [{ productId, quantity }] }`.
+  - Response: `{ success: true, data: ReturnRecord }`; assign disposition during inspection.
+- [ ] **POST `/api/v1/returns/{id}/complete`**
+  - Request: path `id`; no body.
+  - Response: `{ success: true, data: ReturnRecord }`; apply the approved disposition and inventory changes.
+
+## Phase 4: Admin & Automation
+
+- [ ] **GET `/api/v1/admin/overview`**
+  - Request: no body.
+  - Response: `{ success: true, data: { activeOrganizations: number, totalUsers: number, mrr: number, openTickets: number } }`
+- [ ] **GET `/api/v1/admin/organizations`**
+  - Request: no body.
+  - Response: `{ success: true, data: AdminOrganization[] }`
+- [ ] **GET `/api/v1/admin/plans`**
+  - Request: no body.
+  - Response: `{ success: true, data: AdminPlan[] }`
+- [ ] **GET `/api/v1/admin/subscriptions`**
+  - Request: no body.
+  - Response: `{ success: true, data: AdminSubscription[] }`
+- [ ] **GET `/api/v1/admin/tickets`**
+  - Request: no body.
+  - Response: `{ success: true, data: AdminTicket[] }`
+- [ ] **GET `/api/v1/admin/feature-flags`**
+  - Request: no body.
+  - Response: `{ success: true, data: AdminFeatureFlag[] }`
+- [ ] **PATCH `/api/v1/admin/feature-flags`**
+  - Request: `{ key: string, enabled: boolean }`
+  - Response: `{ success: true, data: AdminFeatureFlag }`
+- [ ] **GET `/api/v1/admin/logs`**
+  - Request: no body.
+  - Response: `{ success: true, data: AdminLogEntry[] }`
+- [ ] **GET `/api/v1/automation/rules`**
+  - Request: no body.
+  - Response: `{ success: true, data: AutomationRule[] }`
+- [ ] **POST `/api/v1/automation/rules`**
+  - Request: `{ name: string, trigger: string, action: string, status: "enabled" | "paused" }`
+  - Response: `{ success: true, data: AutomationRule }`
+- [ ] **PATCH `/api/v1/automation/rules/{id}`**
+  - Request: path `id`; partial `{ name, trigger, action, status }`.
+  - Response: `{ success: true, data: AutomationRule }`
+- [ ] **DELETE `/api/v1/automation/rules/{id}`**
+  - Request: path `id`.
+  - Response: `204 No Content`
+
+## Response DTO field reference
+
+- `UserProfile`: `{ id, fullName, email, role, organizationId, organizationName: string | null, avatarUrl? }`
+- `OrganizationOption`: `{ id, name, role, plan }`
+- `OrganizationSettings`: `{ name, gstin, currency }`
+- `OrganizationInvite`: `{ id, email, role, status, createdAt, expiresAt }`
+- `NotificationItem`: `{ id, title, description, href, type: "alert" | "info", read? }`
+- `Product`: `{ id, sku, barcode?, name, category, categoryId?, unit, costPrice, sellingPrice, gstRate, hsnCode?, imageUrl?, onHand, reserved, available, reorderLevel, warehouseName, supplierName, supplierId?, status, updatedAt }`
+- `ProductCategory`: `{ id, name, code, description, productCount, status }`
+- `Warehouse`: `{ id, code, name, city, state, manager, totalSkus, utilizationPercent, status }`
+- `Supplier`: `{ id, name, contact, email, gstin, leadTime, status }`
+- `Customer`: `{ id, name, city, gstin, creditLimit, status }`
+- `DashboardReportData`: `{ summary: { totalProducts, totalStockValue, availableStock, reservedStock, lowStockItems, totalSales, pendingPurchaseOrders, monthlyGrowthPercent }, salesSeries: { month, sales, purchases, orders }[], stockByCategory: { category, available, reserved }[] }`
+- `ActivityItem`: `{ id, title, description, timestamp, type, actor }`
+- `InventoryItem`: `{ id, productId, sku, productName, category, warehouseId, warehouseName, binLocation, onHand, reserved, available, reorderLevel, unitCost, stockValue, status, lastCountedAt }`
+- `StockLedgerEntry`: `{ id, reference, timestamp, sku, productName, warehouseName, type, quantityChange, balanceAfter, actor, notes? }`
+- `StockTransfer`: `{ id, transferNo, fromWarehouse, toWarehouse, itemsCount, totalQty, status, requestedBy, scheduledDate }`
+- `StockCountSession`: `{ id, countNo, warehouseName, scope, skusCounted, totalSkus, varianceCount, status, assignedTo, scheduledDate }`
+- `StockAdjustment`: `{ id, adjustmentNo, warehouseName, sku, productName, reason, quantityChange, status, createdAt, createdBy }`
+- `SalesOrder`: `{ id, orderNo, customerName, customerEmail, warehouseName, itemCount, totalAmount, paymentStatus, status, orderDate }`
+- `PurchaseOrder`: `{ id, poNumber, supplierName, warehouseName, itemCount, totalAmount, status, expectedDate }`
+- `GoodsReceipt`: `{ id, grnNo, poNo, supplier, warehouse, receivedQty, date, status }`
+- `SupplierBill`: `{ id, billNo, supplier, amount, dueDate, status }`
+- `InvoiceRow`: `{ id, invoiceNo, customer, gstin, taxable, gst, total, dueDate, status }`
+- `PaymentRecord`: `{ id, receiptNo, invoiceNo, customer, method, amount, date, status }`
+- `CreditNote`: `{ id, noteNo, invoiceNo, customer, reason, amount, date, status }`
+- `ReturnRecord`: `{ id, rmaNo, orderNo, customer, items, disposition, date, status }`
+- `AutomationRule`: `{ id, name, trigger, action, status }`
+- `AdminOverview`: `{ activeOrganizations, totalUsers, mrr, openTickets }`
+- `AdminOrganization`: `{ id, name, plan, seats, warehouses, status }`
+- `AdminPlan`: `{ name, price, desc, features: string[], popular? }`
+- `AdminSubscription`: `{ id, org, plan, amount, renewsAt, status }`
+- `AdminTicket`: `{ id, ticketNo, org, subject, priority, status }`
+- `AdminFeatureFlag`: `{ key, description, rollout, enabled }`
+- `AdminLogEntry`: `{ id, event, actor, target, severity, timestamp }`

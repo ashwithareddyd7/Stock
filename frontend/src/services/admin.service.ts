@@ -10,6 +10,7 @@ import {
 import { apiClient } from "@/services/api-client";
 import type { ApiResponse } from "@/types/common";
 import type {
+  AdminOverview,
   AdminFeatureFlag,
   AdminLogEntry,
   AdminOrganization,
@@ -19,7 +20,7 @@ import type {
 } from "@/types/operations";
 
 export const adminService = {
-  async getOverview(): Promise<ApiResponse<Record<string, number | string>>> {
+  async getOverview(): Promise<ApiResponse<AdminOverview>> {
     if (USE_MOCK_DATA) {
       return {
         success: true,
@@ -31,7 +32,7 @@ export const adminService = {
         },
       };
     }
-    return apiClient.get<ApiResponse<Record<string, number | string>>>("/admin/overview");
+    return apiClient.get<ApiResponse<AdminOverview>>("/admin/overview");
   },
 
   async listOrganizations(): Promise<ApiResponse<AdminOrganization[]>> {

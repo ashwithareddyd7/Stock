@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { corsHeaders, optionsResponse } from "@/src/lib/http/cors";
-
-const COOKIE_NAME = "inventory_session";
+import { SESSION_COOKIE_NAME } from "@/src/lib/auth/session";
 
 export function OPTIONS(request: NextRequest) {
   return optionsResponse(request.headers.get("origin"));
@@ -14,7 +13,7 @@ export async function POST(request: NextRequest) {
     headers,
   });
 
-  response.cookies.set(COOKIE_NAME, "", {
+  response.cookies.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
